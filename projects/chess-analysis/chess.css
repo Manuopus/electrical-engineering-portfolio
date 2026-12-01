@@ -187,6 +187,29 @@
 .square.is-light .coord { color: var(--board-dark); }
 .square.is-dark .coord { color: var(--board-light); }
 
+/* Pieces fill their square; z-index keeps them above the last-move tint */
+.piece {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.coord {
+  z-index: 2;
+}
+
+/* The two squares of the last move get a turquoise tint, the site's accent colour */
+.square.is-last-move::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(52, 224, 208, 0.38);
+}
+
 /* ---------- 4. Move navigation ---------- */
 .move-nav {
   display: grid;
@@ -278,6 +301,67 @@
 .panel-empty {
   color: var(--muted);
   font-size: 0.9375rem;
+}
+
+.panel-empty:empty {
+  display: none;
+}
+
+.panel-note {
+  margin-top: 10px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* Move list: "1." | White's move | Black's move, scrolling inside the box */
+.move-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 1fr;
+  align-items: center;
+}
+
+.move-number {
+  color: var(--muted);
+}
+
+.move {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.move:hover {
+  background: var(--surface-hover);
+}
+
+.move.is-current {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.footer-credits {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
 }
 
 /* ---------- 6. Write-up below the app ---------- */
