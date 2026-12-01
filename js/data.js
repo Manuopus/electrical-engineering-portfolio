@@ -91,8 +91,8 @@ const PORTFOLIO = {
       title: "Chess analysis engine",
       category: "Programming",
       status: "in-progress",
-      summary: "A Chess.com game review tool that runs in the browser: enter a username, pick a game and step through it. Stockfish analysis is next (phase 3 of 7).",
-      tools: ["HTML", "CSS", "JavaScript", "chess.js", "Chess.com API"], // add Stockfish once I really use it
+      summary: "A Chess.com game review tool that runs in the browser: Stockfish evaluates every move and my own rules mark the inaccuracies, mistakes and blunders.",
+      tools: ["JavaScript", "Web Workers", "Stockfish", "chess.js", "Chess.com API"],
       page: "projects/chess-analysis/index.html",
       code: ""
     }

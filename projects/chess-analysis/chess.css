@@ -16,11 +16,20 @@
 
 /* ---------- 1. Chess tokens ---------- */
 :root {
+  /* Move review colours (Phase 4): from best (turquoise) to blunder (red) */
+  --review-best: #34e0d0;
+  --review-excellent: #6be38f;
+  --review-good: #9fc9a8;
+  --review-inaccuracy: #f2c94c;
+  --review-mistake: #f39a4a;
+  --review-blunder: #ff6b6b;
+  --review-forced: #9aaecb;
+
   --board-light: #d3dde9;   /* light squares: pale steel blue */
   --board-dark: #6a86a8;    /* dark squares: mid steel blue */
   --eval-white: #e7eef8;
   --eval-black: #050a13;
-  --eval-width: 26px;
+  --eval-width: 34px;       /* wide enough for "−1.25" */
   --board-gap: 12px;        /* space between the evaluation bar and the board */
 }
 
@@ -199,12 +208,55 @@
 .eval-value {
   position: absolute;
   inset: auto 0 6px 0;
+  z-index: 1;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 500;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--eval-black);
+}
+
+/* When Black is better, the number sits at Black's end of the bar, in white */
+.eval-bar.is-black-better .eval-value {
+  inset: 6px 0 auto 0;
+  color: var(--eval-white);
+}
+
+/* With the board flipped, White's end of the bar is at the top, like the board */
+.eval-bar.is-flipped::before {
+  transform-origin: top;
+}
+
+.eval-bar.is-flipped .eval-value {
+  inset: 6px 0 auto 0;
+}
+
+.eval-bar.is-flipped.is-black-better .eval-value {
+  inset: auto 0 6px 0;
+}
+
+/* The arrow layer lies exactly over the board and never catches clicks */
+.board-row .arrows {
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.arrows .arrow {
+  stroke: var(--review-best);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.arrows .arrowhead {
+  fill: var(--review-best);
+  opacity: 0.85;
 }
 
 /* The board: 8 columns x 8 rows, always square */
@@ -453,6 +505,237 @@
 .move.is-current {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+/* Review symbol after a move in the list ("?", "??"...) in its category colour */
+.move {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.move-mark {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.move-mark:empty {
+  display: none;
+}
+
+.move[data-category="best"] .move-mark { color: var(--review-best); }
+.move[data-category="excellent"] .move-mark { color: var(--review-excellent); }
+.move[data-category="good"] .move-mark { color: var(--review-good); }
+.move[data-category="inaccuracy"] .move-mark { color: var(--review-inaccuracy); }
+.move[data-category="mistake"] .move-mark { color: var(--review-mistake); }
+.move[data-category="blunder"] .move-mark { color: var(--review-blunder); }
+.move[data-category="forced"] .move-mark { color: var(--review-forced); }
+
+/* On the turquoise "current move" background every symbol turns dark to stay readable */
+.move.is-current .move-mark {
+  color: var(--accent-ink);
+}
+
+/* ---------- Engine box (Phase 3) ---------- */
+.engine-button {
+  width: 100%;
+  margin-top: 12px;
+  border: 0;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.engine-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.engine-progress progress {
+  width: 100%;
+  height: 8px;
+  margin-top: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.engine-progress progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.engine-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+.engine-progress progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.engine-output {
+  margin-top: 4px;
+}
+
+.engine-progress + .engine-output {
+  margin-top: 14px;
+}
+
+.engine-eval {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.engine-score {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.engine-depth {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.engine-line {
+  margin: 8px 0 2px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.engine-line:empty {
+  display: none;
+}
+
+/* ---------- Move review and report (Phase 4) ---------- */
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+/* A round badge with the category symbol, e.g. "??" in red */
+.review-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--badge, var(--review-good)); /* each category sets --badge below */
+  color: var(--bg); /* the symbol is dark on the coloured circle */
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.review-badge.is-best { --badge: var(--review-best); }
+.review-badge.is-excellent { --badge: var(--review-excellent); }
+.review-badge.is-good { --badge: var(--review-good); }
+.review-badge.is-inaccuracy { --badge: var(--review-inaccuracy); }
+.review-badge.is-mistake { --badge: var(--review-mistake); }
+.review-badge.is-blunder { --badge: var(--review-blunder); }
+.review-badge.is-forced { --badge: var(--review-forced); }
+
+.review-note {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--review-inaccuracy);
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.report-table th,
+.report-table td {
+  padding: 5px 0;
+  border-top: 1px solid rgba(34, 56, 92, 0.6);
+  text-align: left;
+  font-weight: 400;
+}
+
+.report-table thead th {
+  border-top: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.report-table th[scope="row"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-table td {
+  width: 3.5rem;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table thead th:not(:first-child) {
+  text-align: right;
+}
+
+.report-subtitle {
+  margin: 16px 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.moments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.moment:hover {
+  background: var(--surface-hover);
 }
 
 /* Your own line, below the game's moves */

@@ -66,8 +66,8 @@
         <h1>Chess analysis engine</h1>
         <p class="lead">
           A review tool for Chess.com games that runs completely in the browser. Enter a username,
-          pick a game and step through it. Stockfish analysis of every move comes next. I am
-          building it in seven phases, and this page shows only what works so far.
+          pick a game, and Stockfish evaluates every move and marks the mistakes. I am building it
+          in seven phases, and this page shows only what works so far.
         </p>
       </header>
 
@@ -119,7 +119,7 @@
       <section class="analysis" aria-labelledby="analysis-title">
         <div class="analysis-bar">
           <h2 id="analysis-title" class="analysis-title">Analysis board</h2>
-          <span class="analysis-phase">No engine yet · Stockfish comes in Phase 3</span>
+          <span class="analysis-phase">Stockfish 19 Lite · runs in your browser</span>
         </div>
 
         <div class="analysis-body">
@@ -134,8 +134,8 @@
 
               <div class="board-row">
                 <!-- Evaluation bar: white fills from the bottom, black from the top.
-                     --eval is White's share in percent; 50 means equal. Engine values arrive in Phase 3. -->
-                <div class="eval-bar" style="--eval: 50" role="img" aria-label="Evaluation bar, no evaluation yet">
+                     --eval is White's winning chance in percent; 50 means equal. review.js sets it. -->
+                <div class="eval-bar" id="eval-bar" style="--eval: 50" role="img" aria-label="Evaluation bar, no evaluation yet">
                   <span class="eval-value" aria-hidden="true">–</span>
                 </div>
 
@@ -143,6 +143,16 @@
                      keys and press Enter) a piece of the side to move to see its moves, then a
                      highlighted square to play one. -->
                 <div class="board" id="board" role="group" aria-roledescription="chessboard" aria-label="Chessboard, White at the bottom"></div>
+
+                <!-- Arrows lie over the board in an SVG with one unit per square (8 × 8).
+                     The engine's best move is drawn here (board.js, drawArrow). -->
+                <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true" focusable="false">
+                  <defs>
+                    <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse">
+                      <path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/>
+                    </marker>
+                  </defs>
+                </svg>
 
                 <!-- Shown when a pawn reaches the last rank: which piece should it become? -->
                 <div class="promotion" id="promotion" role="group" aria-label="Promote the pawn to" hidden>
@@ -187,6 +197,43 @@
               <p class="panel-note" id="game-source">Sample game. Load your own games above.</p>
             </section>
 
+            <!-- Phase 3: the engine's view of the position on the board -->
+            <section class="panel-block engine-block">
+              <h3>Engine</h3>
+              <div id="engine-start">
+                <p class="panel-empty">
+                  Stockfish runs in your browser. The first analysis downloads it once (about 2 MB),
+                  then it evaluates every position of this game.
+                </p>
+                <button type="button" class="button button-primary engine-button" id="analyse-game">Analyse this game</button>
+              </div>
+              <div class="engine-progress" id="engine-progress" hidden>
+                <div class="engine-progress-row">
+                  <span id="progress-text">Starting Stockfish…</span>
+                  <button type="button" class="text-button" id="analyse-stop">Stop</button>
+                </div>
+                <progress id="progress-bar" max="100" value="0" aria-label="Analysis progress"></progress>
+              </div>
+              <div class="engine-output" id="engine-output" hidden>
+                <p class="engine-eval">
+                  <span class="engine-score" id="engine-score">…</span>
+                  <span class="engine-depth" id="engine-depth"></span>
+                </p>
+                <dl class="panel-facts">
+                  <div><dt>Best move</dt><dd id="engine-best">–</dd></div>
+                </dl>
+                <p class="engine-line" id="engine-line"></p>
+                <button type="button" class="text-button" id="engine-line-play">Step through the engine's line</button>
+              </div>
+              <p class="field-error" id="engine-error" hidden></p>
+            </section>
+
+            <!-- Phase 4: how good was the move that led to this position? -->
+            <section class="panel-block" id="review-block" hidden>
+              <h3>This move</h3>
+              <div id="move-review"></div>
+            </section>
+
             <section class="panel-block">
               <h3>Moves</h3>
               <p class="panel-empty" id="move-status"></p>
@@ -205,9 +252,21 @@
               </div>
             </section>
 
-            <section class="panel-block">
-              <h3>Engine</h3>
-              <p class="panel-empty">Stockfish will run in your browser from Phase 3. Evaluations, best moves and move classifications appear here then.</p>
+            <!-- Phase 4: the whole game in numbers, once every move has been analysed -->
+            <section class="panel-block" id="report-block" hidden>
+              <h3>Game report</h3>
+              <table class="report-table" id="report-table">
+                <thead>
+                  <tr><th scope="col">Move type</th><th scope="col">White</th><th scope="col">Black</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <h4 class="report-subtitle">Biggest errors</h4>
+              <ol class="moments" id="key-moments"></ol>
+              <p class="panel-note">
+                My own classification from Stockfish's evaluations, not Chess.com's.
+                How it works is explained below the board.
+              </p>
             </section>
           </aside>
         </div>
@@ -220,6 +279,7 @@
           <ol>
             <li><a href="#objective">Objective</a></li>
             <li><a href="#architecture">Architecture</a></li>
+            <li><a href="#judging">How moves are judged</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
             <li><a href="#problems">Problems and solutions</a></li>
             <li><a href="#learned">What I learned</a></li>
@@ -248,16 +308,8 @@
             <ul>
               <li><strong>Board and interface</strong> (working): HTML, CSS and plain JavaScript. The <a href="https://github.com/jhlywa/chess.js">chess.js</a> library checks that moves are legal and reads games in PGN format.</li>
               <li><strong>Game import</strong> (working): JavaScript requests games from the Chess.com Published Data API. It only reads public games and never asks for a password. Months that are over are kept in the browser's cache, so they are downloaded only once.</li>
-              <li><strong>Engine</strong> (planned, Phase 3): Stockfish, compiled to WebAssembly so the browser can run it, in a Web Worker so the page does not freeze while it calculates.</li>
-            </ul>
-            <h3>How the code is organised</h3>
-            <p>Each file has one job, and they are JavaScript modules that import from each other:</p>
-            <ul>
-              <li><code>chess.js</code>: the app itself. It holds the state (which game, which move, which side is at the bottom) and redraws the page whenever the state changes.</li>
-              <li><code>board.js</code>: draws the board, the pieces and the highlights.</li>
-              <li><code>chesscom.js</code>: talks to the Chess.com API and prepares the data. It never touches the page.</li>
-              <li><code>importer.js</code>: the username form, the month and format filters and the game list.</li>
-              <li><code>vendor/chess.js</code>: the chess.js library, an unchanged copy of version 1.4.0.</li>
+              <li><strong>Engine</strong> (working): Stockfish 19 Lite, compiled to WebAssembly so the browser can run it, in a Web Worker so the page does not freeze while it calculates. It searches every position 16 half-moves deep; a 40-move game takes about 10 to 20 seconds on a laptop.</li>
+              <li><strong>Move review</strong> (working): my own rules turn Stockfish's evaluations into categories, explained in the next section.</li>
             </ul>
             <p>
               Stockfish is an existing open-source chess engine; I am not writing my own engine.
@@ -268,6 +320,100 @@
             <p>
               I first planned a Python backend. I chose the browser instead because free Python hosts
               are slow or go to sleep, and I want visitors to be able to use the tool.
+            </p>
+            <h3>How the code is organised</h3>
+            <p>Each file has one job, and they are JavaScript modules that import from each other:</p>
+            <ul>
+              <li><code>chess.js</code>: the app itself. It holds the state (which game, which move, which side is at the bottom) and redraws the page whenever the state changes.</li>
+              <li><code>board.js</code>: draws the board, the pieces and the highlights.</li>
+              <li><code>chesscom.js</code>: talks to the Chess.com API and prepares the data. It never touches the page.</li>
+              <li><code>importer.js</code>: the username form, the month and format filters and the game list.</li>
+              <li><code>engine.js</code>: starts Stockfish in a Web Worker and talks to it in UCI.</li>
+              <li><code>analysis.js</code>: sends positions to the engine, remembers every answer and handles checkmate and stalemate itself.</li>
+              <li><code>classify.js</code>: the rules for judging a move. Pure functions, tested on their own (<code>tests/classify.test.mjs</code>).</li>
+              <li><code>review.js</code>: shows the evaluation bar, the engine box, the move review and the game report.</li>
+              <li><code>vendor/</code>: chess.js 1.4.0 and Stockfish.js 19.0.1 (Lite, single-threaded), unchanged, each with its licence.</li>
+            </ul>
+          </section>
+
+          <section id="judging">
+            <h2>How moves are judged</h2>
+            <p>
+              Stockfish rates a position in centipawns: +100 means White is about one pawn better.
+              Comparing centipawns directly is misleading. Going from +8 to +5 loses three pawns,
+              but White still wins easily; going from +1 to −2 loses three pawns too, and turns a
+              better position into a worse one. What matters is how much the
+              <strong>chance of winning</strong> changed.
+            </p>
+
+            <h3>Step 1: evaluation → winning chance</h3>
+            <p>Every evaluation is turned into White's winning chance W in percent, with the curve Lichess uses:</p>
+            <div class="calc">
+              <p>W = 50 + 50 · (2 / (1 + e^(−0.00368208 · cp)) − 1)</p>
+              <p>W = 50 + 50 · (2 / (1 + e^(−0.00368208 · 100)) − 1)</p>
+              <p>W = 50 + 50 · (2 / 1.6920 − 1) = 50 + 50 · 0.1820</p>
+              <p class="result">W(+100 cp) = 59.1 %</p>
+              <p class="step">One pawn up gives about a 59 % chance. A forced mate counts as 100 % (or 0 %).</p>
+            </div>
+
+            <h3>Step 2: how much chance did the move give away?</h3>
+            <p>
+              The position before the move is rated with the best move, the position after it with the
+              move that was played. Both are seen from the player who moved:
+            </p>
+            <div class="calc">
+              <p>loss = W(before) − W(after)</p>
+              <p>loss = 50.0 % − 40.9 %</p>
+              <p class="result">loss = 9.1 percentage points</p>
+              <p class="step">Example: an equal position (0.00) after which the player is one pawn worse (−1.00).</p>
+            </div>
+
+            <h3>Step 3: the categories</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th scope="col">Category</th><th scope="col">Chance lost</th><th scope="col">From an equal position, roughly</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>★ Best move</td><td>the engine's own move</td><td>–</td></tr>
+                  <tr><td>! Excellent</td><td>under 2 points</td><td>under 0.2 pawns</td></tr>
+                  <tr><td>✓ Good</td><td>2 to 5 points</td><td>0.2 to 0.55 pawns</td></tr>
+                  <tr><td>?! Inaccuracy</td><td>5 to 10 points</td><td>0.55 to 1.1 pawns</td></tr>
+                  <tr><td>? Mistake</td><td>10 to 20 points</td><td>1.1 to 2.3 pawns</td></tr>
+                  <tr><td>?? Blunder</td><td>20 points or more</td><td>more than 2.3 pawns</td></tr>
+                  <tr><td>□ Only move</td><td>not judged: there was one legal move</td><td>–</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Why these limits: from an equal position they match what chess players usually call an
+              inaccuracy (half a pawn), a mistake (a pawn) and a blunder (a piece). For comparison,
+              Lichess uses 5, 10 and 15 points, so my blunder limit is less strict. Because the limits
+              are in winning chance, they automatically become milder when a game is already decided.
+              For example, +8 → +6 is two pawns, but only 95.0 % → 90.1 %, a loss of 4.9 points: "good".
+            </p>
+
+            <h3>Step 4: situations the number alone misses</h3>
+            <ul>
+              <li><strong>Only one legal move:</strong> marked □ and not judged.</li>
+              <li><strong>Checkmate:</strong> a move that mates is always "best".</li>
+              <li><strong>Allowing a forced mate</strong> is at least a mistake, even in a lost position where the chance hardly changes.</li>
+              <li><strong>A missed forced mate</strong> and <strong>a winning position given away</strong> (from 80 % or more to 60 % or less) are pointed out in the move review.</li>
+            </ul>
+
+            <h3>Testing the rules</h3>
+            <p>
+              The rules are in one file without any page code, so they can be tested alone. 19 tests
+              check the curve against the hand calculation above, every limit, Black's point of view and
+              each special situation. They run with <code>node --test projects/chess-analysis/tests/</code>.
+              On the sample game, the analysis gives Morphy 16 best moves and no errors, and marks
+              15...Nxd7 as the mistake that allows mate in two, which matches how this famous game is
+              usually annotated.
+            </p>
+            <p>
+              Limits: the Lite engine at depth 16 is strong but not perfect, so single judgements can be
+              slightly different from a deeper analysis. The categories are my own and are not Chess.com's
+              classification.
             </p>
           </section>
 
@@ -281,9 +427,9 @@
                 <tbody>
                   <tr><td>1</td><td>Board with legal moves, move navigation, flipping, your own side lines and keyboard control, using a sample game</td><td><span class="status status-completed">Completed</span></td></tr>
                   <tr><td>2</td><td>Import games by Chess.com username through the public API, with month and format filters</td><td><span class="status status-completed">Completed</span></td></tr>
-                  <tr><td>3</td><td>Run Stockfish in the browser, evaluate every position and fill the evaluation bar</td><td><span class="status status-planned">Planned</span></td></tr>
-                  <tr><td>4</td><td>Classify moves from the evaluation changes, and test the thresholds</td><td><span class="status status-planned">Planned</span></td></tr>
-                  <tr><td>5</td><td>Game review: best-move arrows, turning points, accuracy estimate</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>3</td><td>Run Stockfish in the browser: evaluation bar, best move with arrow, engine line</td><td><span class="status status-completed">Completed</span></td></tr>
+                  <tr><td>4</td><td>Classify every move from the change in winning chance, tested, with a game report</td><td><span class="status status-completed">Completed</span></td></tr>
+                  <tr><td>5</td><td>Game review: evaluation graph, turning points, opening and endgame notes, accuracy estimate</td><td><span class="status status-planned">Planned</span></td></tr>
                   <tr><td>6</td><td>Save analyses in the visitor's browser and show statistics</td><td><span class="status status-planned">Planned</span></td></tr>
                   <tr><td>7</td><td>Speed, accessibility and testing on phones</td><td><span class="status status-planned">Planned</span></td></tr>
                 </tbody>
@@ -308,9 +454,9 @@
               <li><a href="https://github.com/jhlywa/chess.js">chess.js</a>: chess rules and PGN reading (BSD-2-Clause licence)</li>
               <li><a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Chess pieces</a> by Colin M.L. Burnett, the “cburnett” set (GPLv2+ licence)</li>
               <li><a href="https://www.chess.com/news/view/published-data-api">Chess.com Published Data API</a>: where the imported games come from</li>
+              <li><a href="https://stockfishchess.org/">Stockfish</a> chess engine, in the <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> WebAssembly build (GPLv3 licence; source code at both links)</li>
               <li>Sample game: Paul Morphy against the Duke of Brunswick and Count Isouard, Paris, 1858</li>
             </ul>
-            <p class="todo">Add later: Stockfish (Phase 3).</p>
           </section>
         </article>
       </div>
@@ -321,7 +467,7 @@
     <div class="wrap footer-inner">
       <p>© <span id="year"></span> Emmanuel Omoregbe</p>
       <p>Built by hand with HTML, CSS and JavaScript.</p>
-      <p class="footer-credits">Pieces: cburnett set by Colin M.L. Burnett (GPLv2+). Chess rules: chess.js (BSD-2-Clause).</p>
+      <p class="footer-credits">Engine: Stockfish via Stockfish.js (GPLv3). Pieces: cburnett set by Colin M.L. Burnett (GPLv2+). Chess rules: chess.js (BSD-2-Clause).</p>
     </div>
   </footer>
 </body>

@@ -48,7 +48,7 @@ Content rules in `js/data.js`:
 | 01 | This website | In progress |
 | 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
 | 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
-| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–2 done, Phase 3 (Stockfish) next |
+| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–4 done, Phase 5 (game review) next |
 
 Project 04 runs entirely in the visitor's browser so it works on GitHub Pages for any visitor:
 Chess.com Published Data API from JavaScript, Stockfish as WebAssembly in a Web Worker
@@ -57,8 +57,13 @@ move classification in JavaScript. No Python backend, no server database.
 Libraries are pinned copies in `projects/chess-analysis/vendor/`, each with its licence file;
 credits go in the page's Links section and footer.
 Modules: `chess.js` (app state + render), `board.js` (drawing), `chesscom.js` (API, no DOM),
-`importer.js` (games panel), `sample-game.js`. Test the importer with a public account in a
-real browser: Chess.com's bot protection blocks curl.
+`importer.js` (games panel), `engine.js` (Stockfish worker, UCI), `analysis.js` (cache, queue,
+White's-view scores), `classify.js` (pure rules), `review.js` (engine/review UI), `sample-game.js`.
+Engine: `vendor/stockfish/stockfish-19-lite-single.*` (Stockfish.js 19.0.1), depth 16.
+Classification: loss in win-percentage points (Lichess curve), limits 2/5/10/20; the reasons are
+documented on the page. Run the tests with `node --test projects/chess-analysis/tests/` after any change
+to classify.js. Test the importer and engine in a real browser: Chess.com's bot protection blocks curl,
+and running the downloaded engine in Node is not allowed here.
 
 Project 02 uses only parts from the Franzis Maker Kit for Arduino: Arduino Nano, LEDs with a
 built-in series resistor, 2 × 10 kΩ resistors (setups: A 10 kΩ, B 5 kΩ parallel, C 20 kΩ series).

@@ -9,13 +9,19 @@
      board.js        : drawing the board, pieces and highlights
      importer.js     : the Chess.com games panel (Phase 2)
      chesscom.js     : talking to the Chess.com API (used by importer.js)
+     analysis.js     : asks Stockfish (engine.js) and remembers the answers (Phase 3)
+     classify.js     : judges each move from the evaluations (Phase 4)
+     review.js       : shows evaluations, move reviews and the game report
      sample-game.js  : a famous game shown before any import
    ========================================================= */
 
 import { Chess } from "./vendor/chess.js";
-import { drawBoard, focusSquare, moveFocus, pieceName, piecesFromFen, showPosition, sideToMove } from "./board.js";
+import { analyseGame, cached, cancel, evaluate, startEngine } from "./analysis.js";
+import { drawArrow, drawBoard, focusSquare, moveFocus, pieceName, piecesFromFen, showPosition, sideToMove } from "./board.js";
 import { formatTimeControl, openingFromUrl } from "./chesscom.js";
+import { CATEGORIES, classifyMove } from "./classify.js";
 import { setupImporter } from "./importer.js";
+import { showEngineOutput, showEvalBar, showMoveReview, showReport } from "./review.js";
 import { SAMPLE_GAME } from "./sample-game.js";
 
 /* ---------- 1. Loading a game ---------- */
@@ -35,6 +41,7 @@ function loadGame(pgn) {
     headers: chess.getHeaders(),
     moves,
     positions: [moves.length ? moves[0].before : chess.fen(), ...moves.map((move) => move.after)],
+    reviews: new Map(), // ply → the engine's judgement of that move (Phase 4), filled in later
   };
 }
 
@@ -113,12 +120,19 @@ function moveNumber(ply) {
   return `${Math.ceil(ply / 2)}${ply % 2 === 1 ? "." : "..."}`;
 }
 
+/* A move button: the move ("Nf3") and room for its review symbol ("?", "??"...),
+   which render() fills in once the engine has judged the move. */
 function moveButton(move, attributes) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "move";
   Object.assign(button.dataset, attributes);
-  button.textContent = move.san;
+  const san = document.createElement("span");
+  san.textContent = move.san;
+  const mark = document.createElement("span");
+  mark.className = "move-mark";
+  mark.setAttribute("aria-hidden", "true");
+  button.append(san, mark);
   return button;
 }
 
@@ -157,7 +171,8 @@ function buildSideLine() {
   elements.sideLine.hidden = !side;
   if (!side) return;
 
-  setText("side-line-title", `Your line from ${moveNumber(side.fromPly + 1)}`);
+  const owner = side.kind === "engine" ? "Engine line" : "Your line";
+  setText("side-line-title", `${owner} from ${moveNumber(side.fromPly + 1)}`);
   const items = side.moves.map((move, index) => {
     const item = document.createElement("li");
     const ply = side.fromPly + index + 1;
@@ -193,6 +208,8 @@ function keepInView(listElement, button) {
      selected     the square of the selected piece, or null
      focus        the square that has the keyboard Tab stop
      promotion    a pawn move waiting for "which piece?": { from, to } or null
+     engineOn     true once "Analyse this game" was pressed: every position shown gets evaluated
+     analysing    true while a whole game is being analysed
    Every action changes the state and then calls render(), which makes the
    page match the state. This one-way flow (state → render) keeps bugs findable. */
 const app = {
@@ -205,10 +222,14 @@ const app = {
   selected: null,
   focus: "e2",
   promotion: null,
+  engineOn: false,
+  analysing: false,
 };
 
 const elements = {
   board: document.getElementById("board"),
+  arrows: document.getElementById("arrows"),
+  evalBar: document.getElementById("eval-bar"),
   moveList: document.getElementById("move-list"),
   sideLine: document.getElementById("side-line"),
   sideMoves: document.getElementById("side-moves"),
@@ -216,6 +237,26 @@ const elements = {
   announcer: document.getElementById("move-announcer"),
   promotion: document.getElementById("promotion"),
   analysis: document.querySelector(".analysis"),
+  engine: {
+    start: document.getElementById("engine-start"),
+    analyse: document.getElementById("analyse-game"),
+    progress: document.getElementById("engine-progress"),
+    progressText: document.getElementById("progress-text"),
+    progressBar: document.getElementById("progress-bar"),
+    stop: document.getElementById("analyse-stop"),
+    output: document.getElementById("engine-output"),
+    score: document.getElementById("engine-score"),
+    depth: document.getElementById("engine-depth"),
+    best: document.getElementById("engine-best"),
+    line: document.getElementById("engine-line"),
+    linePlay: document.getElementById("engine-line-play"),
+    error: document.getElementById("engine-error"),
+  },
+  reviewBlock: document.getElementById("review-block"),
+  review: document.getElementById("move-review"),
+  reportBlock: document.getElementById("report-block"),
+  reportTable: document.getElementById("report-table"),
+  moments: document.getElementById("key-moments"),
 };
 
 const isOnSideLine = () => app.sideIndex !== null;
@@ -320,11 +361,12 @@ function playMove(move) {
 
   if (!isOnSideLine()) {
     if (sameMove(app.game.moves[app.ply], move)) return goTo(app.ply + 1);
-    app.side = { fromPly: app.ply, moves: [move], positions: [currentFen(), move.after] };
+    app.side = { kind: "user", fromPly: app.ply, moves: [move], positions: [currentFen(), move.after] };
     app.sideIndex = 1;
   } else {
     const kept = app.sideIndex;
     if (sameMove(app.side.moves[kept], move)) return goToSide(kept + 1);
+    app.side.kind = "user"; // a line you changed is yours, even if the engine started it
     app.side.moves = [...app.side.moves.slice(0, kept), move];
     app.side.positions = [...app.side.positions.slice(0, kept + 1), move.after];
     app.sideIndex = kept + 1;
@@ -367,7 +409,176 @@ function choosePromotion(piece) {
   if (move) playMove(move);
 }
 
-/* ---------- 7. Render ---------- */
+/* ---------- 7. Engine and move review (Phases 3 and 4) ---------- */
+
+// A move in UCI form, the way Stockfish writes it: "g1f3", "e7e8q".
+function uciOf(move) {
+  return `${move.from}${move.to}${move.promotion || ""}`;
+}
+
+/* Stockfish answers in UCI ("c3b5 e7b4 b5c3"); people read normal notation ("Nxb5 Qb4+ Nc3").
+   chess.js plays the moves from the position and gives back the full move objects. */
+function engineMoves(fen, uciMoves, limit = 8) {
+  const chess = new Chess(fen);
+  const moves = [];
+  for (const uci of uciMoves.slice(0, limit)) {
+    try {
+      moves.push(chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }));
+    } catch {
+      break; // should not happen, but a broken line is simply cut off
+    }
+  }
+  return moves;
+}
+
+/* The review of move number `ply` of the game (1 = the first move), or null while
+   the position before or after it has not been evaluated yet. */
+function reviewOf(ply) {
+  // A finished review never changes, so it is kept (render() asks for every move, often).
+  if (app.game.reviews.has(ply)) return app.game.reviews.get(ply);
+  const review = computeReview(ply);
+  if (review) app.game.reviews.set(ply, review);
+  return review;
+}
+
+function computeReview(ply) {
+  const move = app.game.moves[ply - 1];
+  const before = cached(app.game.positions[ply - 1]);
+  const after = cached(app.game.positions[ply]);
+  if (!move || !before || !after) return null;
+
+  const legalMoves = new Chess(app.game.positions[ply - 1]).moves().length;
+  const result = classifyMove({
+    mover: move.color,
+    before: before.score,
+    after: after.score,
+    played: uciOf(move),
+    best: before.bestMove,
+    legalMoves,
+  });
+  const bestSan = before.bestMove ? engineMoves(app.game.positions[ply - 1], [before.bestMove], 1)[0]?.san : null;
+  return { ...result, mover: move.color, san: move.san, bestSan, before: before.score, after: after.score };
+}
+
+/* Starts Stockfish (if needed) and analyses every position of the game. While it runs,
+   each finished position updates the page, so the bar and the marks fill in live. */
+async function analyseCurrentGame() {
+  const { engine } = elements;
+  app.engineOn = true;
+  app.analysing = true;
+  engine.error.hidden = true;
+  engine.start.hidden = true;
+  engine.progress.hidden = false;
+  engine.progressText.textContent = "Starting Stockfish…";
+  engine.progressBar.value = 0;
+
+  try {
+    await startEngine();
+    const game = app.game;
+    const complete = await analyseGame(game.positions, (done, total) => {
+      if (app.game !== game) return;
+      engine.progressText.textContent = `Analysing position ${done} of ${total}…`;
+      engine.progressBar.value = Math.round((done / total) * 100);
+      render();
+    });
+    if (complete && app.game === game) {
+      app.analysing = false;
+      engine.progress.hidden = true;
+      announce("Analysis finished. The game report is ready.");
+      render();
+    }
+  } catch (error) {
+    console.error(error);
+    app.engineOn = false;
+    app.analysing = false;
+    engine.progress.hidden = true;
+    engine.start.hidden = false;
+    engine.error.textContent = "Stockfish could not run in this browser. A recent Chrome, Edge, Firefox or Safari is needed.";
+    engine.error.hidden = false;
+  }
+}
+
+function stopAnalysis() {
+  cancel();
+  app.analysing = false;
+  elements.engine.progress.hidden = true;
+  elements.engine.start.hidden = false;
+  elements.engine.analyse.textContent = "Continue the analysis";
+  render(); // the position on screen is still evaluated (engineOn stays true)
+}
+
+/* The engine's suggested line from the position on screen, shown as a side line you
+   can step through. */
+function showEngineLine() {
+  const result = cached(currentFen());
+  if (!result?.pv.length) return;
+  const moves = engineMoves(currentFen(), result.pv, 12);
+  if (!moves.length) return;
+
+  if (isOnSideLine()) {
+    const kept = app.sideIndex;
+    app.side = {
+      kind: "engine",
+      fromPly: app.side.fromPly,
+      moves: [...app.side.moves.slice(0, kept), ...moves],
+      positions: [...app.side.positions.slice(0, kept + 1), ...moves.map((m) => m.after)],
+    };
+    app.sideIndex = kept + 1;
+  } else {
+    app.side = { kind: "engine", fromPly: app.ply, moves, positions: [currentFen(), ...moves.map((m) => m.after)] };
+    app.sideIndex = 1;
+  }
+  app.selected = null;
+  buildSideLine();
+  render();
+}
+
+/* Shows everything the engine knows about the position on screen. If the engine is on
+   and this position is new (e.g. in your own line), it is evaluated first, urgently. */
+function renderEngine(fen) {
+  const result = cached(fen);
+  const { engine } = elements;
+
+  showEvalBar(elements.evalBar, result?.score);
+  elements.evalBar.classList.toggle("is-flipped", app.orientation === "black");
+  drawArrow(elements.arrows, result?.bestMove || null, app.orientation);
+
+  engine.output.hidden = !app.engineOn;
+  if (app.engineOn) {
+    showEngineOutput(engine, result, result ? engineMoves(fen, result.pv).map((m) => m.san) : []);
+    if (!result) {
+      evaluate(fen, { urgent: true })
+        .then((answer) => {
+          if (answer && currentFen() === fen) render();
+        })
+        .catch(() => {});
+    }
+  }
+
+  // The review of the move that led here (only for moves of the game itself).
+  const review = !isOnSideLine() && app.ply > 0 ? reviewOf(app.ply) : null;
+  elements.reviewBlock.hidden = !app.engineOn || isOnSideLine() || app.ply === 0;
+  if (!elements.reviewBlock.hidden) showMoveReview(elements.review, review);
+
+  // Review symbols in the move list.
+  elements.moveList.querySelectorAll(".move").forEach((button) => {
+    const moveReview = reviewOf(Number(button.dataset.ply));
+    const mark = button.querySelector(".move-mark");
+    const san = button.firstElementChild.textContent;
+    button.dataset.category = moveReview ? moveReview.category : "";
+    mark.textContent = moveReview ? CATEGORIES[moveReview.category].symbol : "";
+    if (moveReview) button.setAttribute("aria-label", `${san}, ${CATEGORIES[moveReview.category].label.toLowerCase()}`);
+    else button.removeAttribute("aria-label");
+  });
+
+  // The report appears when every move has been judged.
+  const reviews = app.game.moves.map((_, index) => reviewOf(index + 1));
+  const complete = app.engineOn && reviews.length > 0 && reviews.every(Boolean);
+  elements.reportBlock.hidden = !complete;
+  if (complete) showReport(elements.reportTable, elements.moments, reviews, goTo);
+}
+
+/* ---------- 8. Render ---------- */
 
 // Describes the shown position in words, e.g. "after 5. Qxf3" or "your line, after 9... Nf6".
 function describePosition() {
@@ -377,8 +588,9 @@ function describePosition() {
   return `${isOnSideLine() ? "your line, " : ""}after ${moveNumber(ply)} ${move.san}`;
 }
 
+// Screen readers read the announcer out whenever its text changes, so only real changes are written.
 function announce(text) {
-  elements.announcer.textContent = text;
+  if (elements.announcer.textContent !== text) elements.announcer.textContent = text;
 }
 
 function render() {
@@ -423,14 +635,17 @@ function render() {
       button.disabled = action === "first" || action === "previous" ? atStart : atEnd;
     }
   });
+
+  renderEngine(fen);
 }
 
-/* ---------- 8. Showing a new game ---------- */
+/* ---------- 9. Showing a new game ---------- */
 
 /* Loads a game into the app. `source` is the Chess.com game summary (or null for the
    sample); its userColor puts the player's own pieces at the bottom of the board. */
 function showGame(pgn, source = null) {
   const game = loadGame(pgn); // may throw: the caller decides how to report that
+  cancel(); // the engine stops working on the previous game
   app.game = game;
   app.source = source;
   app.ply = 0;
@@ -445,10 +660,15 @@ function showGame(pgn, source = null) {
   buildMoveList(game.moves);
   buildSideLine();
   setText("move-status", "");
+  elements.engine.analyse.textContent = "Analyse this game";
   render();
+
+  // Once the engine is on, every newly loaded game is analysed straight away.
+  if (app.engineOn) analyseCurrentGame();
+  else elements.engine.start.hidden = false;
 }
 
-/* ---------- 9. Input: buttons, lists, board, keyboard ---------- */
+/* ---------- 10. Input: buttons, lists, board, keyboard ---------- */
 
 function setupControls() {
   // One listener on the button group handles all its buttons ("event delegation").
@@ -472,6 +692,10 @@ function setupControls() {
   });
 
   document.getElementById("side-line-remove").addEventListener("click", removeSideLine);
+
+  elements.engine.analyse.addEventListener("click", analyseCurrentGame);
+  elements.engine.stop.addEventListener("click", stopAnalysis);
+  elements.engine.linePlay.addEventListener("click", showEngineLine);
 
   // One listener for all 64 squares: find which square was clicked from data-square.
   elements.board.addEventListener("click", (event) => {

@@ -164,6 +164,42 @@ export function showPosition(boardElement, fen, { lastMove = null, selected = nu
   });
 }
 
+/* ---------- Arrows (SVG) ---------- */
+
+/* Draws an arrow for a move in UCI form ("g1f3") on the <svg> that lies over the board.
+   The SVG uses a coordinate system of 8 × 8 units (viewBox="0 0 8 8"), one unit per
+   square, so a square's centre is simply (column + 0.5, row + 0.5).
+   Pass null to remove the arrow. */
+export function drawArrow(svg, uci, orientation) {
+  svg.querySelector(".arrow")?.remove();
+  if (!uci) return;
+
+  const centre = (square) => {
+    const file = FILES.indexOf(square[0]);
+    const rank = Number(square[1]);
+    const column = orientation === "white" ? file : 7 - file;
+    const row = orientation === "white" ? 8 - rank : rank - 1;
+    return { x: column + 0.5, y: row + 0.5 };
+  };
+  const from = centre(uci.slice(0, 2));
+  const to = centre(uci.slice(2, 4));
+
+  // Stop the line a little before the centre of the target square, so the head ends there.
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const shorten = 0.28 / length;
+  const end = { x: to.x - (to.x - from.x) * shorten, y: to.y - (to.y - from.y) * shorten };
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const line = document.createElementNS(svgNS, "line");
+  line.setAttribute("class", "arrow");
+  line.setAttribute("x1", from.x);
+  line.setAttribute("y1", from.y);
+  line.setAttribute("x2", end.x);
+  line.setAttribute("y2", end.y);
+  line.setAttribute("marker-end", "url(#arrowhead)");
+  svg.append(line);
+}
+
 /* ---------- Keyboard focus ---------- */
 
 /* Moves keyboard focus to the square next to `fromSquare` in the direction of the
