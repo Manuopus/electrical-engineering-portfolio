@@ -86,6 +86,13 @@ export function cancel() {
   engine.clear();
 }
 
+/* "Forget my data": stops the engine, frees its memory and deletes every stored evaluation. */
+export function forgetAll() {
+  generation += 1;
+  engine.terminate();
+  cache.clear();
+}
+
 /* Downloads and starts Stockfish. Rejects if this browser cannot run it. */
 export function startEngine() {
   return engine.start();

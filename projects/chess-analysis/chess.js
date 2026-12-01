@@ -16,7 +16,7 @@
    ========================================================= */
 
 import { Chess } from "./vendor/chess.js";
-import { analyseGame, cached, cancel, evaluate, startEngine } from "./analysis.js";
+import { analyseGame, cached, cancel, evaluate, forgetAll, startEngine } from "./analysis.js";
 import { drawArrow, drawBoard, focusSquare, moveFocus, pieceName, piecesFromFen, showPosition, sideToMove } from "./board.js";
 import { formatTimeControl, openingFromUrl } from "./chesscom.js";
 import { CATEGORIES, classifyMove } from "./classify.js";
@@ -466,6 +466,7 @@ async function analyseCurrentGame() {
   const { engine } = elements;
   app.engineOn = true;
   app.analysing = true;
+  setText("forget-status", "");
   engine.error.hidden = true;
   engine.start.hidden = true;
   engine.progress.hidden = false;
@@ -505,6 +506,26 @@ function stopAnalysis() {
   elements.engine.start.hidden = false;
   elements.engine.analyse.textContent = "Continue the analysis";
   render(); // the position on screen is still evaluated (engineOn stays true)
+}
+
+/* "Forget my data": everything this page keeps is deleted. The engine is shut down,
+   every evaluation and move review is removed, and the importer forgets the username and
+   the downloaded games. Only the browser's own file cache stays: a web page cannot delete that. */
+function forgetData() {
+  forgetAll();
+  importer.forget();
+  app.engineOn = false;
+  app.analysing = false;
+  app.game.reviews.clear();
+
+  const { engine } = elements;
+  engine.progress.hidden = true;
+  engine.error.hidden = true;
+  engine.start.hidden = false;
+  engine.analyse.textContent = "Analyse this game";
+  render();
+
+  setText("forget-status", "Done. Saved username, analyses and downloaded games are deleted from this page.");
 }
 
 /* The engine's suggested line from the position on screen, shown as a side line you
@@ -696,6 +717,7 @@ function setupControls() {
   elements.engine.analyse.addEventListener("click", analyseCurrentGame);
   elements.engine.stop.addEventListener("click", stopAnalysis);
   elements.engine.linePlay.addEventListener("click", showEngineLine);
+  document.getElementById("forget-data").addEventListener("click", forgetData);
 
   // One listener for all 64 squares: find which square was clicked from data-square.
   elements.board.addEventListener("click", (event) => {
@@ -753,6 +775,7 @@ function setupControls() {
 }
 
 /* ---------- Start ---------- */
+let importer = { forget() {} }; // replaced by the real importer below
 // Modules always run after the HTML has loaded, so every element exists here.
 if (elements.board) {
   try {
@@ -767,7 +790,7 @@ if (elements.board) {
   }
 
   // Phase 2: picking a Chess.com game loads it here and brings the board into view.
-  setupImporter({
+  importer = setupImporter({
     onGameSelected(game) {
       try {
         showGame(game.pgn, game);

@@ -110,6 +110,17 @@ export class Engine {
     if (this.job) this.send("stop");
   }
 
+  /* Shuts the engine down completely and frees its memory. Waiting jobs resolve with null.
+     The next analyse() starts a fresh engine (the browser usually still has the file cached). */
+  terminate() {
+    for (const job of [this.job, ...this.queue].filter(Boolean)) job.resolve(null);
+    this.job = null;
+    this.queue = [];
+    this.worker?.terminate();
+    this.worker = null;
+    this.ready = null;
+  }
+
   failAll(error) {
     for (const job of [this.job, ...this.queue].filter(Boolean)) job.reject(error);
     this.job = null;

@@ -81,6 +81,12 @@ export async function fetchArchives(username) {
     .reverse();
 }
 
+// Empties the in-memory copy of downloaded months ("Forget my data").
+// The browser's own cache cannot be emptied from a web page; only the browser can do that.
+export function clearMemoryCache() {
+  memoryCache.clear();
+}
+
 // Is this archive the month we are in now? (Chess.com uses UTC dates.)
 function isCurrentMonth(archive) {
   const now = new Date();

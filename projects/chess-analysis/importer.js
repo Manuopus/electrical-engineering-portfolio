@@ -6,7 +6,7 @@
    through a callback (onGameSelected). It knows nothing about the board.
    ========================================================= */
 
-import { ChessComError, cleanUsername, fetchArchives, fetchMonth, summarizeGame } from "./chesscom.js";
+import { ChessComError, cleanUsername, clearMemoryCache, fetchArchives, fetchMonth, summarizeGame } from "./chesscom.js";
 
 const PAGE_SIZE = 50; // long lists are shown 50 games at a time, so the page stays fast
 const FORMATS = ["all", "bullet", "blitz", "rapid", "daily"];
@@ -17,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 
 export function setupImporter({ onGameSelected }) {
   const form = document.getElementById("import-form");
-  if (!form) return;
+  if (!form) return { forget() {} };
 
   const ui = {
     form,
@@ -328,4 +328,28 @@ export function setupImporter({ onGameSelected }) {
   } else {
     ui.input.value = recall();
   }
+
+  /* "Forget my data": removes the saved username, the downloaded games in memory,
+     the game list and ?user= from the address bar. */
+  function forget() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* nothing was saved */
+    }
+    clearMemoryCache();
+    Object.assign(state, { username: "", archives: [], archive: null, games: [], skipped: 0, selectedId: null });
+    ui.input.value = "";
+    ui.list.replaceChildren();
+    ui.month.replaceChildren();
+    ui.results.hidden = true;
+    hideError();
+    setStatus("");
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("user");
+    history.replaceState(null, "", url);
+  }
+
+  return { forget };
 }

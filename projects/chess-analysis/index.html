@@ -226,6 +226,16 @@
                 <button type="button" class="text-button" id="engine-line-play">Step through the engine's line</button>
               </div>
               <p class="field-error" id="engine-error" hidden></p>
+
+              <!-- What stays on the device, and a button that deletes everything the page itself can delete -->
+              <div class="privacy">
+                <p class="privacy-note">
+                  Nothing is saved: analyses disappear when you close the page. Your browser may keep
+                  the engine file in its normal cache; you can clear that in your browser settings.
+                </p>
+                <button type="button" class="text-button" id="forget-data">Forget my data</button>
+                <p class="privacy-done" id="forget-status" role="status"></p>
+              </div>
             </section>
 
             <!-- Phase 4: how good was the move that led to this position? -->
