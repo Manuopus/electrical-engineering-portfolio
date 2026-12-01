@@ -48,7 +48,7 @@ Content rules in `js/data.js`:
 | 01 | This website | In progress |
 | 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
 | 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
-| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phase 1 of 7 |
+| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–2 done, Phase 3 (Stockfish) next |
 
 Project 04 runs entirely in the visitor's browser so it works on GitHub Pages for any visitor:
 Chess.com Published Data API from JavaScript, Stockfish as WebAssembly in a Web Worker
@@ -56,6 +56,9 @@ Chess.com Published Data API from JavaScript, Stockfish as WebAssembly in a Web 
 move classification in JavaScript. No Python backend, no server database.
 Libraries are pinned copies in `projects/chess-analysis/vendor/`, each with its licence file;
 credits go in the page's Links section and footer.
+Modules: `chess.js` (app state + render), `board.js` (drawing), `chesscom.js` (API, no DOM),
+`importer.js` (games panel), `sample-game.js`. Test the importer with a public account in a
+real browser: Chess.com's bot protection blocks curl.
 
 Project 02 uses only parts from the Franzis Maker Kit for Arduino: Arduino Nano, LEDs with a
 built-in series resistor, 2 × 10 kΩ resistors (setups: A 10 kΩ, B 5 kΩ parallel, C 20 kΩ series).

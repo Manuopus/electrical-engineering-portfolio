@@ -65,11 +65,53 @@
         </div>
         <h1>Chess analysis engine</h1>
         <p class="lead">
-          A review tool for Chess.com games that runs completely in the browser. It will import
-          games through the public API, let Stockfish evaluate every move and show where the game
-          turned. I am building it in seven phases, and this page shows only what works so far.
+          A review tool for Chess.com games that runs completely in the browser. Enter a username,
+          pick a game and step through it. Stockfish analysis of every move comes next. I am
+          building it in seven phases, and this page shows only what works so far.
         </p>
       </header>
+
+      <!-- ============ PHASE 2: CHESS.COM IMPORT ============
+           importer.js runs this panel: username → months → games. -->
+      <section class="importer" aria-labelledby="importer-title">
+        <div class="analysis-bar">
+          <h2 id="importer-title" class="analysis-title">Load games from Chess.com</h2>
+          <span class="analysis-phase">Public games only · no password</span>
+        </div>
+
+        <div class="importer-body">
+          <form class="import-form" id="import-form" novalidate>
+            <div class="field">
+              <label for="username">Chess.com username</label>
+              <div class="field-row">
+                <input id="username" name="username" type="text" autocomplete="off" autocapitalize="none"
+                       spellcheck="false" maxlength="25" placeholder="your_username…" required
+                       aria-describedby="username-hint import-error">
+                <button class="button button-primary" type="submit">Load games</button>
+              </div>
+              <p class="field-error" id="import-error" hidden></p>
+              <p class="field-hint" id="username-hint">
+                Reads the player's public games through Chess.com's Published Data API.
+                Nothing is sent to me or stored on a server.
+              </p>
+            </div>
+          </form>
+
+          <div class="import-results" id="import-results" hidden>
+            <div class="import-toolbar">
+              <div class="field field-inline">
+                <label for="month-select">Month</label>
+                <select id="month-select"></select>
+              </div>
+              <div class="filters" id="format-filters" role="group" aria-label="Filter games by format"></div>
+              <button type="button" class="button button-secondary" id="refresh-games">Check for new games</button>
+            </div>
+            <p class="import-status" id="import-status" aria-live="polite"></p>
+            <ul class="game-list" id="game-list" aria-label="Games"></ul>
+            <button type="button" class="button button-secondary show-more" id="show-more" hidden>Show more games</button>
+          </div>
+        </div>
+      </section>
 
       <!-- ============ THE APP ============
            Three columns on wide screens: evaluation bar | board | analysis panel.
@@ -77,16 +119,17 @@
       <section class="analysis" aria-labelledby="analysis-title">
         <div class="analysis-bar">
           <h2 id="analysis-title" class="analysis-title">Analysis board</h2>
-          <span class="analysis-phase">Phase 1 of 7 · sample game, no engine yet</span>
+          <span class="analysis-phase">No engine yet · Stockfish comes in Phase 3</span>
         </div>
 
         <div class="analysis-body">
           <div class="board-area">
             <div class="board-column">
+              <!-- The player bars show whoever sits on that side: Black on top normally, White when flipped -->
               <div class="player player-top">
-                <span class="player-swatch is-black" aria-hidden="true"></span>
-                <span class="player-name" id="black-name">Black</span>
-                <span class="player-meta" id="black-meta"></span>
+                <span class="player-swatch is-black" id="top-swatch" aria-hidden="true"></span>
+                <span class="player-name" id="top-name">Black</span>
+                <span class="player-meta" id="top-meta"></span>
               </div>
 
               <div class="board-row">
@@ -96,14 +139,24 @@
                   <span class="eval-value" aria-hidden="true">–</span>
                 </div>
 
-                <!-- chess.js fills this with 64 squares and their coordinates -->
-                <div class="board" id="board" role="img" aria-label="Chessboard, White at the bottom"></div>
+                <!-- board.js fills this with 64 squares. Click (or Tab to the board, use the arrow
+                     keys and press Enter) a piece of the side to move to see its moves, then a
+                     highlighted square to play one. -->
+                <div class="board" id="board" role="group" aria-roledescription="chessboard" aria-label="Chessboard, White at the bottom"></div>
+
+                <!-- Shown when a pawn reaches the last rank: which piece should it become? -->
+                <div class="promotion" id="promotion" role="group" aria-label="Promote the pawn to" hidden>
+                  <button type="button" data-piece="q" aria-label="Queen"><img src="pieces/wQ.svg" alt="" width="45" height="45"></button>
+                  <button type="button" data-piece="r" aria-label="Rook"><img src="pieces/wR.svg" alt="" width="45" height="45"></button>
+                  <button type="button" data-piece="b" aria-label="Bishop"><img src="pieces/wB.svg" alt="" width="45" height="45"></button>
+                  <button type="button" data-piece="n" aria-label="Knight"><img src="pieces/wN.svg" alt="" width="45" height="45"></button>
+                </div>
               </div>
 
               <div class="player player-bottom">
-                <span class="player-swatch is-white" aria-hidden="true"></span>
-                <span class="player-name" id="white-name">White</span>
-                <span class="player-meta" id="white-meta"></span>
+                <span class="player-swatch is-white" id="bottom-swatch" aria-hidden="true"></span>
+                <span class="player-name" id="bottom-name">White</span>
+                <span class="player-meta" id="bottom-meta"></span>
               </div>
 
               <!-- Move navigation. Disabled here; chess.js switches the buttons on once the game has loaded.
@@ -113,6 +166,8 @@
                 <button type="button" class="move-nav-button" data-action="previous" disabled aria-label="Previous move" aria-keyshortcuts="ArrowLeft">‹</button>
                 <button type="button" class="move-nav-button" data-action="next" disabled aria-label="Next move" aria-keyshortcuts="ArrowRight">›</button>
                 <button type="button" class="move-nav-button" data-action="last" disabled aria-label="Last move" aria-keyshortcuts="End">›|</button>
+                <!-- aria-pressed tells screen readers whether the board is currently flipped -->
+                <button type="button" class="move-nav-button" data-action="flip" disabled aria-label="Flip board" aria-pressed="false">⇅</button>
               </div>
 
               <!-- Screen readers read this out after every step ("after 5. Qxf3") -->
@@ -129,7 +184,7 @@
                 <div><dt>Time control</dt><dd id="game-time-control">–</dd></div>
                 <div><dt>Date</dt><dd id="game-date">–</dd></div>
               </dl>
-              <p class="panel-note">Sample game until Chess.com import works (Phase 2).</p>
+              <p class="panel-note" id="game-source">Sample game. Load your own games above.</p>
             </section>
 
             <section class="panel-block">
@@ -139,6 +194,15 @@
               <ol class="move-list" id="move-list">
                 <li class="panel-empty">Loading the sample game…</li>
               </ol>
+
+              <!-- Your own line: appears when you play a move on the board that differs from the game -->
+              <div class="side-line" id="side-line" hidden>
+                <div class="side-line-head">
+                  <span id="side-line-title">Your line</span>
+                  <button type="button" class="text-button" id="side-line-remove">Remove line</button>
+                </div>
+                <ol class="side-moves" id="side-moves"></ol>
+              </div>
             </section>
 
             <section class="panel-block">
@@ -169,8 +233,8 @@
             <p>
               Review my own chess games the way a coach would: see the evaluation after every move,
               find the moves that lost the most, and see what the engine would have played instead.
-              Along the way I want to learn how a frontend, an API, a backend and an external
-              program work together.
+              Along the way I want to learn how an interface, a public API and an external program
+              (the chess engine) work together.
             </p>
           </section>
 
@@ -183,8 +247,17 @@
             </p>
             <ul>
               <li><strong>Board and interface</strong> (working): HTML, CSS and plain JavaScript. The <a href="https://github.com/jhlywa/chess.js">chess.js</a> library checks that moves are legal and reads games in PGN format.</li>
-              <li><strong>Game import</strong> (planned, Phase 2): JavaScript requests games from the Chess.com Published Data API. It only reads public games and never asks for a password.</li>
+              <li><strong>Game import</strong> (working): JavaScript requests games from the Chess.com Published Data API. It only reads public games and never asks for a password. Months that are over are kept in the browser's cache, so they are downloaded only once.</li>
               <li><strong>Engine</strong> (planned, Phase 3): Stockfish, compiled to WebAssembly so the browser can run it, in a Web Worker so the page does not freeze while it calculates.</li>
+            </ul>
+            <h3>How the code is organised</h3>
+            <p>Each file has one job, and they are JavaScript modules that import from each other:</p>
+            <ul>
+              <li><code>chess.js</code>: the app itself. It holds the state (which game, which move, which side is at the bottom) and redraws the page whenever the state changes.</li>
+              <li><code>board.js</code>: draws the board, the pieces and the highlights.</li>
+              <li><code>chesscom.js</code>: talks to the Chess.com API and prepares the data. It never touches the page.</li>
+              <li><code>importer.js</code>: the username form, the month and format filters and the game list.</li>
+              <li><code>vendor/chess.js</code>: the chess.js library, an unchanged copy of version 1.4.0.</li>
             </ul>
             <p>
               Stockfish is an existing open-source chess engine; I am not writing my own engine.
@@ -206,9 +279,9 @@
                   <tr><th scope="col">Phase</th><th scope="col">Goal</th><th scope="col">Status</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>1</td><td>Board, pieces, move navigation and evaluation bar with a sample game</td><td><span class="status status-in-progress">In progress</span></td></tr>
-                  <tr><td>2</td><td>Import games by Chess.com username through the public API</td><td><span class="status status-planned">Planned</span></td></tr>
-                  <tr><td>3</td><td>Run Stockfish in the browser and evaluate every position</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>1</td><td>Board with legal moves, move navigation, flipping, your own side lines and keyboard control, using a sample game</td><td><span class="status status-completed">Completed</span></td></tr>
+                  <tr><td>2</td><td>Import games by Chess.com username through the public API, with month and format filters</td><td><span class="status status-completed">Completed</span></td></tr>
+                  <tr><td>3</td><td>Run Stockfish in the browser, evaluate every position and fill the evaluation bar</td><td><span class="status status-planned">Planned</span></td></tr>
                   <tr><td>4</td><td>Classify moves from the evaluation changes, and test the thresholds</td><td><span class="status status-planned">Planned</span></td></tr>
                   <tr><td>5</td><td>Game review: best-move arrows, turning points, accuracy estimate</td><td><span class="status status-planned">Planned</span></td></tr>
                   <tr><td>6</td><td>Save analyses in the visitor's browser and show statistics</td><td><span class="status status-planned">Planned</span></td></tr>
@@ -234,9 +307,10 @@
               <li><a href="https://github.com/Manuopus/electrical-engineering-portfolio/tree/main/projects/chess-analysis">Source code of this app on GitHub</a></li>
               <li><a href="https://github.com/jhlywa/chess.js">chess.js</a>: chess rules and PGN reading (BSD-2-Clause licence)</li>
               <li><a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">Chess pieces</a> by Colin M.L. Burnett, the “cburnett” set (GPLv2+ licence)</li>
+              <li><a href="https://www.chess.com/news/view/published-data-api">Chess.com Published Data API</a>: where the imported games come from</li>
               <li>Sample game: Paul Morphy against the Duke of Brunswick and Count Isouard, Paris, 1858</li>
             </ul>
-            <p class="todo">Add later: the Chess.com Published Data API documentation (Phase 2) and Stockfish (Phase 3).</p>
+            <p class="todo">Add later: Stockfish (Phase 3).</p>
           </section>
         </article>
       </div>

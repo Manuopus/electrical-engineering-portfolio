@@ -9,8 +9,9 @@
      3. Board area: players, evaluation bar, board
      4. Move navigation
      5. Analysis panel
-     6. Write-up below the app
-     7. Responsive
+     6. Importer (Phase 2)
+     7. Write-up below the app
+     8. Responsive
    ========================================================= */
 
 /* ---------- 1. Chess tokens ---------- */
@@ -24,13 +25,23 @@
 }
 
 /* ---------- 2. App frame ---------- */
-/* Same frame as the hero schematic on the home page: a surface panel with a mono top bar. */
+/* Same frame as the hero schematic on the home page: a surface panel with a mono top bar.
+   The importer (Phase 2) and the analysis board share it. */
+.importer,
 .analysis {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+.importer {
+  margin-bottom: 24px;
+}
+
+.analysis {
   margin-bottom: var(--section-space);
+  scroll-margin-top: calc(var(--header-height) + 16px); /* lands below the fixed header */
 }
 
 .analysis-bar {
@@ -118,6 +129,51 @@
   gap: var(--board-gap);
 }
 
+/* The board and the promotion chooser share one grid cell, so the chooser sits on top of the board */
+.board-row .board,
+.board-row .promotion {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.promotion {
+  z-index: 5;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8);
+}
+
+.promotion[hidden] {
+  display: none;
+}
+
+.promotion button {
+  width: clamp(48px, 11vw, 64px);
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--board-light);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s var(--ease);
+}
+
+.promotion button:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.promotion img {
+  width: 100%;
+  height: 100%;
+}
+
 /* Evaluation bar: the black part is the background, the white part grows from the bottom.
    --eval is White's share in percent (0 to 100), set in the HTML now and by JavaScript later. */
 .eval-bar {
@@ -166,6 +222,14 @@
   position: relative;
 }
 
+/* Keyboard focus on a square: a ring drawn inside the square, above the piece */
+.square:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 0;
+  z-index: 4;
+}
+
 .square.is-light { background: var(--board-light); }
 .square.is-dark { background: var(--board-dark); }
 
@@ -210,10 +274,41 @@
   background: rgba(52, 224, 208, 0.38);
 }
 
+/* A selected piece: a stronger tint on its square */
+.square.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(52, 224, 208, 0.6);
+}
+
+/* Where the selected piece can go: a dot on an empty square,
+   a ring round the square when the move captures a piece.
+   ::before sits above the piece (z-index 3) and ignores the mouse. */
+.square.is-target::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(10, 18, 32, 0.38) 0 15%, transparent 16%);
+}
+
+.square.is-target.is-capture::before {
+  background: radial-gradient(circle, transparent 0 62%, rgba(10, 18, 32, 0.38) 63% 76%, transparent 77%);
+}
+
+/* The hand cursor only appears where a click does something:
+   on the pieces of the side to move (chess.js sets data-turn="w" or "b" on the board) */
+.board[data-turn="w"] .square:has(.piece[src*="/w"]),
+.board[data-turn="b"] .square:has(.piece[src*="/b"]) {
+  cursor: pointer;
+}
+
 /* ---------- 4. Move navigation ---------- */
 .move-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, 1fr) auto; /* four move buttons, then the flip button */
   gap: 8px;
   margin-top: 16px;
   margin-left: calc(var(--eval-width) + var(--board-gap));
@@ -221,6 +316,7 @@
 
 .move-nav-button {
   min-height: 44px;
+  min-width: 48px;
   border: 1px solid var(--line);
   border-radius: var(--radius-small);
   background: var(--bg);
@@ -359,12 +455,307 @@
   color: var(--accent-ink);
 }
 
+/* Your own line, below the game's moves */
+.side-line {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.side-line[hidden] {
+  display: none;
+}
+
+.side-line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  color: var(--accent);
+}
+
+.text-button {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--text);
+}
+
+.side-moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.side-moves li {
+  display: flex;
+  align-items: center;
+}
+
+.side-moves .move-number {
+  padding-left: 6px;
+}
+
 .footer-credits {
   flex-basis: 100%;
   font-size: 0.8125rem;
 }
 
-/* ---------- 6. Write-up below the app ---------- */
+/* ---------- 6. Importer (Phase 2) ---------- */
+
+/* The "hidden" attribute must always win, even over classes that set display
+   (the site's .button sets display: inline-flex, which would show a hidden button). */
+.importer [hidden],
+.analysis [hidden] {
+  display: none !important;
+}
+.importer-body {
+  padding: clamp(16px, 3vw, 32px);
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.field-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.importer input,
+.importer select {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark; /* dark native dropdowns and autofill */
+  font: inherit;
+  transition: border-color 0.2s;
+}
+
+.importer input::placeholder {
+  color: #6f85a5;
+}
+
+.importer input:hover,
+.importer select:hover:not(:disabled) {
+  border-color: #33507d;
+}
+
+.importer input:focus-visible,
+.importer select:focus-visible {
+  border-color: var(--accent);
+  outline-offset: 2px;
+}
+
+.importer input[aria-invalid="true"] {
+  border-color: #ff7a7a;
+}
+
+/* The site's .button style was written for links (<a>). A <button> also brings the
+   browser's own grey background, border and font, so those are reset here. */
+.importer .button {
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.importer .button-secondary {
+  border-color: var(--line);
+  background: transparent;
+}
+
+.importer button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+  transform: none;
+}
+
+.field-hint {
+  margin-top: 8px;
+  max-width: 62ch;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.field-error {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  color: #ff9a9a;
+}
+
+.import-results {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.import-results[hidden] {
+  display: none;
+}
+
+.import-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.import-toolbar .filters {
+  margin: 0;
+}
+
+.import-toolbar .button {
+  margin-left: auto;
+}
+
+.field-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.field-inline label {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9375rem;
+}
+
+.import-status {
+  margin: 16px 0 12px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.import-status:empty {
+  display: none;
+}
+
+.game-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.game-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.game-row:hover {
+  border-color: rgba(52, 224, 208, 0.55);
+  background: var(--surface-hover);
+}
+
+.game-row[aria-current="true"] {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+/* W / L / D badge: green, red or grey */
+.game-outcome {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.game-outcome.is-win { color: var(--demonstrated); }
+.game-outcome.is-loss { color: #ff8a8a; }
+.game-outcome.is-draw,
+.game-outcome.is-other { color: var(--muted); }
+
+.game-main,
+.game-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.game-opponent,
+.game-opening {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-opponent {
+  font-weight: 500;
+}
+
+.game-opening,
+.game-meta {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.game-meta {
+  align-items: flex-end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.show-more {
+  margin-top: 12px;
+}
+
+/* ---------- 7. Write-up below the app ---------- */
 .analysis-writeup .doc strong {
   color: var(--text);
   font-weight: 600;
@@ -375,7 +766,7 @@
   color: var(--muted);
 }
 
-/* ---------- 7. Responsive ---------- */
+/* ---------- 8. Responsive ---------- */
 /* Below 980px the panel moves under the board */
 @media (max-width: 980px) {
   .analysis-body {
@@ -407,5 +798,39 @@
 
   .eval-value {
     display: none; /* too narrow for a number; the bar itself still shows who is better */
+  }
+
+  .importer-body {
+    padding: 16px;
+  }
+
+  .field-row {
+    flex-direction: column;
+  }
+
+  .import-toolbar .button {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .field-inline,
+  .field-inline select {
+    width: 100%;
+  }
+
+  .field-inline select {
+    flex: 1;
+  }
+
+  /* The format and time control move under the opponent on a phone */
+  .game-row {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .game-meta {
+    grid-column: 3;
+    flex-direction: row;
+    gap: 8px;
+    align-items: baseline;
   }
 }
