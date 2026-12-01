@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<!--
+  PROJECT 04: CHESS ANALYSIS ENGINE
+  This page sits two folders below index.html (projects/chess-analysis/),
+  so every shared file starts with "../../".
+  Layout: project header → analysis app (wide) → write-up (same sections as the template).
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Analysis Engine · Emmanuel Omoregbe</title>
+  <meta name="description" content="A review tool for my own Chess.com games, built step by step: a board in JavaScript, game import through the public API and move analysis with Stockfish.">
+  <meta name="theme-color" content="#0a1220">
+  <meta property="og:title" content="Chess Analysis Engine · Emmanuel Omoregbe">
+  <meta property="og:description" content="A chess game review tool built step by step, from the board to Stockfish analysis.">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- The shared portfolio styles first, then the styles that only this app needs -->
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="chess.css">
+
+  <!-- main.js: menu and header (shared). chess.js: the board (this project only). -->
+  <script src="../../js/main.js" defer></script>
+  <script src="chess.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Emmanuel Omoregbe, home">
+        <span class="brand-mark" aria-hidden="true">EO</span>
+        <span class="brand-name">Emmanuel Omoregbe</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle-bars" aria-hidden="true"></span>
+        <span class="visually-hidden">Open menu</span>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#skills">Skills</a>
+        <a href="../../index.html#projects">Projects</a>
+        <a href="../../index.html#knowledge">Knowledge</a>
+        <a href="../../index.html#log">Log</a>
+        <a href="../../index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="project-page">
+    <div class="wrap">
+      <a class="back-link" href="../../index.html#projects">← Back to all projects</a>
+
+      <header class="project-header">
+        <div class="card-meta">
+          <span>Project 04 · Programming</span>
+          <span class="status status-in-progress">In progress</span>
+        </div>
+        <h1>Chess analysis engine</h1>
+        <p class="lead">
+          A review tool for my own Chess.com games. It will import them through the public API,
+          let Stockfish evaluate every move and show where the game turned. I am building it in
+          seven phases, and this page shows only what works so far.
+        </p>
+      </header>
+
+      <!-- ============ THE APP ============
+           Three columns on wide screens: evaluation bar | board | analysis panel.
+           On phones the panel moves below the board. -->
+      <section class="analysis" aria-labelledby="analysis-title">
+        <div class="analysis-bar">
+          <h2 id="analysis-title" class="analysis-title">Analysis board</h2>
+          <span class="analysis-phase">Phase 1 of 7 · layout and board</span>
+        </div>
+
+        <div class="analysis-body">
+          <div class="board-area">
+            <div class="board-column">
+              <div class="player player-top">
+                <span class="player-swatch is-black" aria-hidden="true"></span>
+                <span class="player-name">Black</span>
+                <span class="player-meta">No game loaded</span>
+              </div>
+
+              <div class="board-row">
+                <!-- Evaluation bar: white fills from the bottom, black from the top.
+                     --eval is White's share in percent; 50 means equal. Engine values arrive in Phase 3. -->
+                <div class="eval-bar" style="--eval: 50" role="img" aria-label="Evaluation bar, no evaluation yet">
+                  <span class="eval-value" aria-hidden="true">–</span>
+                </div>
+
+                <!-- chess.js fills this with 64 squares and their coordinates -->
+                <div class="board" id="board" role="img" aria-label="Empty chessboard, 8 by 8 squares, White at the bottom"></div>
+              </div>
+
+              <div class="player player-bottom">
+                <span class="player-swatch is-white" aria-hidden="true"></span>
+                <span class="player-name">White</span>
+                <span class="player-meta">No game loaded</span>
+              </div>
+
+              <!-- Move navigation: switched on once a game can be loaded (Phase 1, next steps) -->
+              <div class="move-nav" role="group" aria-label="Move navigation">
+                <button type="button" class="move-nav-button" disabled aria-label="First move">|‹</button>
+                <button type="button" class="move-nav-button" disabled aria-label="Previous move">‹</button>
+                <button type="button" class="move-nav-button" disabled aria-label="Next move">›</button>
+                <button type="button" class="move-nav-button" disabled aria-label="Last move">›|</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="panel" aria-label="Game and analysis">
+            <section class="panel-block">
+              <h3>Game</h3>
+              <dl class="panel-facts">
+                <div><dt>Result</dt><dd>–</dd></div>
+                <div><dt>Opening</dt><dd>–</dd></div>
+                <div><dt>Time control</dt><dd>–</dd></div>
+                <div><dt>Date</dt><dd>–</dd></div>
+              </dl>
+            </section>
+
+            <section class="panel-block">
+              <h3>Moves</h3>
+              <p class="panel-empty">Moves appear here when a sample game is loaded. That is the next step of Phase 1.</p>
+            </section>
+
+            <section class="panel-block">
+              <h3>Engine</h3>
+              <p class="panel-empty">Stockfish evaluations, best moves and move classifications come in Phases 3 and 4.</p>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ THE WRITE-UP ============ -->
+      <div class="project-layout analysis-writeup">
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            <li><a href="#objective">Objective</a></li>
+            <li><a href="#architecture">Architecture</a></li>
+            <li><a href="#roadmap">Roadmap</a></li>
+            <li><a href="#problems">Problems and solutions</a></li>
+            <li><a href="#learned">What I learned</a></li>
+            <li><a href="#links">Links</a></li>
+          </ol>
+        </nav>
+
+        <article class="doc">
+          <section id="objective">
+            <h2>Objective</h2>
+            <p>
+              Review my own chess games the way a coach would: see the evaluation after every move,
+              find the moves that lost the most, and see what the engine would have played instead.
+              Along the way I want to learn how a frontend, an API, a backend and an external
+              program work together.
+            </p>
+          </section>
+
+          <section id="architecture">
+            <h2>Architecture</h2>
+            <p>The app is split into two parts that talk to each other over HTTP:</p>
+            <ul>
+              <li><strong>Frontend</strong> (this page): HTML, CSS and plain JavaScript. It draws the board, the evaluation bar and the analysis panel.</li>
+              <li><strong>Backend</strong> (planned, Phase 5): Python with FastAPI. It downloads games from the Chess.com Published Data API, reads them with python-chess and asks Stockfish to evaluate each position.</li>
+            </ul>
+            <p>
+              Stockfish is an existing open-source chess engine. I am not writing my own engine.
+              Python talks to it through UCI (Universal Chess Interface), a text protocol that
+              chess engines use. My own work is the importer, the move classification and the
+              interface.
+            </p>
+            <p>
+              GitHub Pages only serves static files, so the backend will need its own host.
+              Until then, this page runs without it.
+            </p>
+          </section>
+
+          <section id="roadmap">
+            <h2>Roadmap</h2>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th scope="col">Phase</th><th scope="col">Goal</th><th scope="col">Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1</td><td>Board, move navigation and evaluation bar with a sample game</td><td><span class="status status-in-progress">In progress</span></td></tr>
+                  <tr><td>2</td><td>Import my games from the Chess.com public API</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>3</td><td>Connect Python to Stockfish and evaluate positions</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>4</td><td>Classify moves from the evaluation changes</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>5</td><td>FastAPI backend connected to this page</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>6</td><td>Database for games, analyses and statistics</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>7</td><td>Deploy the backend and test the app online</td><td><span class="status status-planned">Planned</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="problems">
+            <h2>Problems and solutions</h2>
+            <p class="todo">What went wrong while building it, and how you found and fixed it.</p>
+          </section>
+
+          <section id="learned">
+            <h2>What I learned</h2>
+            <p class="todo">In your own words, phase by phase.</p>
+          </section>
+
+          <section id="links">
+            <h2>Links</h2>
+            <p class="todo">Source code on GitHub, the Chess.com Published Data API documentation, Stockfish.</p>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>© <span id="year"></span> Emmanuel Omoregbe</p>
+      <p>Built by hand with HTML, CSS and JavaScript.</p>
+    </div>
+  </footer>
+</body>
+</html>

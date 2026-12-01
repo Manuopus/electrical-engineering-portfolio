@@ -1,0 +1,57 @@
+# Electrical Engineering Portfolio
+
+A portfolio site that documents real progress in electrical engineering, programming,
+maths and physics. It supports applications for a dual study programme (Duales Studium)
+in Elektrotechnik in Germany.
+
+- Repository: github.com/Manuopus/electrical-engineering-portfolio (public)
+- Live site: manuopus.github.io/electrical-engineering-portfolio (GitHub Pages from `main`, root)
+- Full background: `notes/portfolio-handbook.pdf`
+
+## How to work with me
+
+- Act as my web developer and engineering mentor. Explain the code and the theory behind it.
+- One improvement at a time. I want to understand each change before we move on.
+- Show every calculation in full: formula, substitution with units, result.
+- Honesty first: nothing is shown as learned or completed until I have really done it.
+  Planned work is labelled Planned.
+- Measured values, photos, problems and lessons come from me. Never invent results.
+- Safety: low-voltage electronics only (USB / 5 V) and simulations. Never mains electricity.
+- Commits are mine. Do not add Claude co-author lines to commits in this repository,
+  and do not commit or push unless I ask.
+- `main.py` is my own Python exercise and stays out of the repository.
+
+## How the site is built
+
+Plain HTML, CSS and JavaScript, with no frameworks and no build step. Dark navy background,
+turquoise accent, IBM Plex Sans and Mono, an engineering grid in the hero. Keep this design.
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Home page and all its sections (editable text is marked `EDIT:`) |
+| `css/style.css` | All styling; colours are tokens in `:root` |
+| `js/data.js` | Content: skills, projects, knowledge notes, progress log (newest first) |
+| `js/main.js` | Builds the cards from `data.js`, plus the phone menu, filters and active nav link |
+| `projects/*.html` | One page per project; copy `project-template.html` for new ones |
+| `assets/` | Favicon, photos (lowercase-hyphen names, under about 300 KB) |
+
+Content rules in `js/data.js`:
+- Project status: `planned`, `in-progress` or `completed` (completed means built, tested and documented).
+- Skill levels: `planned`, `learning`, `demonstrated`. A skill is only `demonstrated` with an
+  `evidence` link to the project that proves it.
+- A missing or extra comma between `{ ... }` blocks blanks the page. Check it after every edit.
+
+## Projects
+
+| # | Project | Status |
+| --- | --- | --- |
+| 01 | This website | In progress |
+| 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
+| 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
+
+Project 02 uses only parts from the Franzis Maker Kit for Arduino: Arduino Nano, LEDs with a
+built-in series resistor, 2 × 10 kΩ resistors (setups: A 10 kΩ, B 5 kΩ parallel, C 20 kΩ series).
+There is no multimeter, so the Nano measures the voltage at A0, using the 3V3 pin on A1 as a reference.
+My measurement notes go in `notes/led-project.md`.
+
+Still open: a review of the site for accessibility, keyboard use and contrast.

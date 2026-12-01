@@ -85,6 +85,16 @@ const PORTFOLIO = {
       tools: ["Falstad", "Kirchhoff's laws"],
       page: "",
       code: ""
+    },
+    {
+      number: "04",
+      title: "Chess analysis engine",
+      category: "Programming",
+      status: "in-progress",
+      summary: "A review tool for my own Chess.com games, built in seven phases: first the board, then game import, then move analysis with Stockfish.",
+      tools: ["HTML", "CSS", "JavaScript"], // add Python, FastAPI and Stockfish once I really use them
+      page: "projects/chess-analysis/index.html",
+      code: ""
     }
   ],
 

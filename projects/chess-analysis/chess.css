@@ -1,0 +1,327 @@
+/* =========================================================
+   Chess analysis engine: styles for this project only.
+   Loaded AFTER css/style.css, so it reuses the portfolio's
+   tokens (--bg, --surface, --line, --accent, fonts, radius)
+   and only adds what a chess app needs.
+   Sections:
+     1. Chess tokens
+     2. App frame
+     3. Board area: players, evaluation bar, board
+     4. Move navigation
+     5. Analysis panel
+     6. Write-up below the app
+     7. Responsive
+   ========================================================= */
+
+/* ---------- 1. Chess tokens ---------- */
+:root {
+  --board-light: #d3dde9;   /* light squares: pale steel blue */
+  --board-dark: #6a86a8;    /* dark squares: mid steel blue */
+  --eval-white: #e7eef8;
+  --eval-black: #050a13;
+  --eval-width: 26px;
+  --board-gap: 12px;        /* space between the evaluation bar and the board */
+}
+
+/* ---------- 2. App frame ---------- */
+/* Same frame as the hero schematic on the home page: a surface panel with a mono top bar. */
+.analysis {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: var(--section-space);
+}
+
+.analysis-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.analysis-title {
+  font-size: 1rem;
+}
+
+.analysis-phase {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Board on the left, panel on the right */
+.analysis-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: clamp(24px, 3vw, 40px);
+  padding: clamp(16px, 3vw, 32px);
+}
+
+/* ---------- 3. Board area ---------- */
+.board-area {
+  display: flex;
+  justify-content: center;
+}
+
+/* The board is at most 560px wide, and on short laptop screens small enough that
+   the board, both player bars and the move buttons fit on one screen (about 340px for the rest). */
+.board-column {
+  width: 100%;
+  max-width: calc(min(560px, max(320px, 100svh - 340px)) + var(--eval-width) + var(--board-gap));
+}
+
+/* Player bars line up with the board, not with the evaluation bar */
+.player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-left: calc(var(--eval-width) + var(--board-gap));
+  font-size: 0.9375rem;
+}
+
+.player-top { margin-bottom: 8px; }
+.player-bottom { margin-top: 8px; }
+
+.player-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+
+.player-swatch.is-white { background: var(--eval-white); }
+.player-swatch.is-black { background: var(--eval-black); }
+
+/* Long Chess.com usernames are cut with "…" instead of pushing the layout wider */
+.player-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.player-meta {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: var(--eval-width) minmax(0, 1fr);
+  gap: var(--board-gap);
+}
+
+/* Evaluation bar: the black part is the background, the white part grows from the bottom.
+   --eval is White's share in percent (0 to 100), set in the HTML now and by JavaScript later. */
+.eval-bar {
+  position: relative;
+  background: var(--eval-black);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  overflow: hidden;
+}
+
+/* The white part is always full height and is squashed from the bottom with scaleY.
+   Animating transform is smoother than animating height (no layout recalculation). */
+.eval-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--eval-white);
+  transform: scaleY(calc(var(--eval, 50) / 100));
+  transform-origin: bottom;
+  transition: transform 0.4s var(--ease);
+}
+
+.eval-value {
+  position: absolute;
+  inset: auto 0 6px 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--eval-black);
+}
+
+/* The board: 8 columns x 8 rows, always square */
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  border-radius: var(--radius-small);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+}
+
+.square {
+  position: relative;
+}
+
+.square.is-light { background: var(--board-light); }
+.square.is-dark { background: var(--board-dark); }
+
+/* Coordinates: rank numbers on the left file, file letters on the bottom rank.
+   Each takes the colour of the opposite square so it stays readable. */
+.coord {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: clamp(0.5625rem, 1.4vw, 0.75rem);
+  font-weight: 500;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.coord-rank { top: 4px; left: 4px; }
+.coord-file { right: 4px; bottom: 4px; }
+
+.square.is-light .coord { color: var(--board-dark); }
+.square.is-dark .coord { color: var(--board-light); }
+
+/* ---------- 4. Move navigation ---------- */
+.move-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+  margin-left: calc(var(--eval-width) + var(--board-gap));
+}
+
+.move-nav-button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom delay when tapping through moves on a phone */
+  transition: border-color 0.2s, background-color 0.2s, transform 0.15s var(--ease);
+}
+
+.move-nav-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.move-nav-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.move-nav-button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- 5. Analysis panel ---------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel-block {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  padding: 16px 18px;
+}
+
+.panel-block h3 {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.panel-facts {
+  margin: 0;
+}
+
+.panel-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(34, 56, 92, 0.6);
+  font-size: 0.9375rem;
+}
+
+.panel-facts div:first-child {
+  border-top: 0;
+}
+
+.panel-facts dt {
+  color: var(--muted);
+}
+
+.panel-facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.panel-empty {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* ---------- 6. Write-up below the app ---------- */
+.analysis-writeup .doc strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.analysis-writeup .data-table td:first-child {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+/* ---------- 7. Responsive ---------- */
+/* Below 980px the panel moves under the board */
+@media (max-width: 980px) {
+  .analysis-body {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 620px) {
+  :root {
+    --eval-width: 16px;
+    --board-gap: 8px;
+  }
+
+  .analysis-body {
+    padding: 12px;
+  }
+
+  .analysis-bar {
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 16px;
+  }
+
+  .eval-value {
+    display: none; /* too narrow for a number; the bar itself still shows who is better */
+  }
+}
