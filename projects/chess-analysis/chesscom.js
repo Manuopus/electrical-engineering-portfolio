@@ -110,15 +110,23 @@ export async function fetchMonth(archive, { refresh = false } = {}) {
 // Chess.com's result codes, grouped into the three outcomes that matter here.
 const DRAW_RESULTS = new Set(["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"]);
 
-/* "Modern-Defense-with-1-d4-2.Nf3-Bg7" → "Modern Defense"
+/* "Modern-Defense-with-1-d4-2.Nf3-Bg7"              → "Modern Defense"
+   "English-Opening-Agincourt-Defense...5.Bb2-Nc6"   → "English Opening Agincourt Defense"
    Chess.com puts the opening in a URL. The words before the first move
-   number are the name; the rest are the moves. */
+   number are the name; the rest are the moves. A move can also be glued
+   to the last word ("Defense...5.Bb2"), so a word is cut where "..." or a
+   digit starts. */
 export function openingFromUrl(url) {
   if (!url) return "";
   const slug = decodeURIComponent(url.split("/openings/")[1] || "");
   const words = [];
   for (const word of slug.split("-")) {
-    if (/^\d/.test(word)) break; // "1", "2.Nf3", "3...e6" start the move part
+    const movesStart = word.search(/\.\.\.|\d/);
+    if (movesStart === 0) break; // "1", "2.Nf3", "3...e6" start the move part
+    if (movesStart > 0) {
+      words.push(word.slice(0, movesStart)); // "Defense...5.Bb2" → "Defense"
+      break;
+    }
     words.push(word);
   }
   while (["with", "and", "the"].includes(words.at(-1))) words.pop();
@@ -152,6 +160,7 @@ export function summarizeGame(raw, username) {
 
   return {
     id: raw.uuid || raw.url,
+    username, // whose games these are: the statistics are about this player (Phase 6)
     url: raw.url,
     pgn: raw.pgn,
     rules: raw.rules, // "chess" for normal games; "chess960", "bughouse"... for variants

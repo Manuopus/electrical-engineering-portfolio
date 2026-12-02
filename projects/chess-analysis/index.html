@@ -66,8 +66,8 @@
         <h1>Chess analysis engine</h1>
         <p class="lead">
           A review tool for Chess.com games that runs completely in the browser. Enter a username,
-          pick a game, and Stockfish evaluates every move and marks the mistakes. I am building it
-          in seven phases, and this page shows only what works so far.
+          pick a game, and Stockfish evaluates every move, marks the mistakes and writes a game review.
+          I am building it in seven phases, and this page shows only what works so far.
         </p>
       </header>
 
@@ -180,6 +180,15 @@
                 <button type="button" class="move-nav-button" data-action="flip" disabled aria-label="Flip board" aria-pressed="false">⇅</button>
               </div>
 
+              <!-- Phase 5: White's winning chance after every move, under the board. graph.js draws it. -->
+              <div class="graph-area" id="graph-area" hidden>
+                <div class="graph-head">
+                  <h3 class="graph-title">Winning chance over the game</h3>
+                  <p class="graph-help">Light: White's share. Dots: errors. Click to jump to a move.</p>
+                </div>
+                <div class="eval-graph" id="eval-graph"></div>
+              </div>
+
               <!-- Screen readers read this out after every step ("after 5. Qxf3") -->
               <p class="visually-hidden" id="move-announcer" aria-live="polite"></p>
             </div>
@@ -230,8 +239,9 @@
               <!-- What stays on the device, and a button that deletes everything the page itself can delete -->
               <div class="privacy">
                 <p class="privacy-note">
-                  Nothing is saved: analyses disappear when you close the page. Your browser may keep
-                  the engine file in its normal cache; you can clear that in your browser settings.
+                  Nothing is saved unless you switch on "Remember analysed games" under the board;
+                  otherwise analyses disappear when you close the page. Your browser may keep the
+                  engine file in its normal cache; you can clear that in your browser settings.
                 </p>
                 <button type="button" class="text-button" id="forget-data">Forget my data</button>
                 <p class="privacy-done" id="forget-status" role="status"></p>
@@ -262,10 +272,35 @@
               </div>
             </section>
 
-            <!-- Phase 4: the whole game in numbers, once every move has been analysed -->
+            <!-- Phases 4 and 5: the whole game in numbers, once every move has been analysed -->
             <section class="panel-block" id="report-block" hidden>
-              <h3>Game report</h3>
-              <table class="report-table" id="report-table">
+              <h3>Game review</h3>
+
+              <div class="accuracy-row">
+                <p class="accuracy-tile">
+                  <span class="accuracy-label"><span class="player-swatch is-white" aria-hidden="true"></span> White accuracy</span>
+                  <span class="accuracy-value" id="accuracy-white">–</span>
+                </p>
+                <p class="accuracy-tile">
+                  <span class="accuracy-label"><span class="player-swatch is-black" aria-hidden="true"></span> Black accuracy</span>
+                  <span class="accuracy-value" id="accuracy-black">–</span>
+                </p>
+              </div>
+
+              <table class="report-table" id="phase-table">
+                <thead>
+                  <tr><th scope="col">Accuracy by phase</th><th scope="col">White</th><th scope="col">Black</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+
+              <h4 class="report-subtitle">Turning points</h4>
+              <ol class="moments" id="turning-points"></ol>
+
+              <h4 class="report-subtitle">Opening and endgame</h4>
+              <div id="phase-notes"></div>
+
+              <table class="report-table report-table-spaced" id="report-table">
                 <thead>
                   <tr><th scope="col">Move type</th><th scope="col">White</th><th scope="col">Black</th></tr>
                 </thead>
@@ -274,11 +309,61 @@
               <h4 class="report-subtitle">Biggest errors</h4>
               <ol class="moments" id="key-moments"></ol>
               <p class="panel-note">
-                My own classification from Stockfish's evaluations, not Chess.com's.
-                How it works is explained below the board.
+                My own estimates from Stockfish's evaluations, not Chess.com's accuracy or
+                classification. How they work is explained below the board.
               </p>
             </section>
           </aside>
+        </div>
+      </section>
+
+      <!-- ============ PHASE 6: SAVED GAMES AND STATISTICS ============
+           Off by default. Only when the visitor switches it on are analysed games kept in
+           this browser (localStorage). storage.js saves, stats.js calculates, chess.js shows. -->
+      <section class="stats" aria-labelledby="stats-title">
+        <div class="analysis-bar">
+          <h2 id="stats-title" class="analysis-title">Your statistics</h2>
+          <span class="analysis-phase">Saved only on this device · off by default</span>
+        </div>
+        <div class="stats-body">
+          <label class="switch">
+            <input type="checkbox" id="save-toggle">
+            <span>Remember analysed games on this device</span>
+          </label>
+          <p class="field-hint" id="save-hint">
+            When this is on, every finished analysis is kept in this browser, so you can open it
+            again without waiting and see statistics across your games. Nothing leaves your device.
+            "Forget my data" deletes it all.
+          </p>
+
+          <div class="stats-content" id="stats-content" hidden>
+            <div class="field field-inline">
+              <label for="stats-player">Player</label>
+              <select id="stats-player"></select>
+            </div>
+
+            <div class="stat-tiles" id="stat-tiles"></div>
+
+            <div class="stats-grid">
+              <div>
+                <h3 class="stats-subtitle">Accuracy by phase</h3>
+                <div class="bars" id="phase-bars"></div>
+              </div>
+              <div>
+                <h3 class="stats-subtitle">By format and colour</h3>
+                <table class="report-table" id="format-table">
+                  <thead>
+                    <tr><th scope="col">Games</th><th scope="col">Count</th><th scope="col">Accuracy</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <h3 class="stats-subtitle">Saved games</h3>
+            <ul class="saved-list" id="saved-list"></ul>
+          </div>
+          <p class="panel-empty" id="stats-empty" hidden></p>
         </div>
       </section>
 
@@ -341,7 +426,11 @@
               <li><code>engine.js</code>: starts Stockfish in a Web Worker and talks to it in UCI.</li>
               <li><code>analysis.js</code>: sends positions to the engine, remembers every answer and handles checkmate and stalemate itself.</li>
               <li><code>classify.js</code>: the rules for judging a move. Pure functions, tested on their own (<code>tests/classify.test.mjs</code>).</li>
-              <li><code>review.js</code>: shows the evaluation bar, the engine box, the move review and the game report.</li>
+              <li><code>review.js</code>: shows the evaluation bar, the engine box, the move review and the game review.</li>
+              <li><code>gamereview.js</code>: accuracy, game phases, turning points and the notes in words. Pure functions, tested.</li>
+              <li><code>graph.js</code>: draws the winning-chance graph in SVG, with hover and click.</li>
+              <li><code>storage.js</code>: saves analysed games in this browser, only when the visitor switches it on.</li>
+              <li><code>stats.js</code> and <code>statsview.js</code>: calculate and show the statistics across saved games.</li>
               <li><code>vendor/</code>: chess.js 1.4.0 and Stockfish.js 19.0.1 (Lite, single-threaded), unchanged, each with its licence.</li>
             </ul>
           </section>
@@ -411,11 +500,37 @@
               <li><strong>A missed forced mate</strong> and <strong>a winning position given away</strong> (from 80 % or more to 60 % or less) are pointed out in the move review.</li>
             </ul>
 
+            <h3>Step 5: accuracy</h3>
+            <p>Each move gets an accuracy from the chance it lost, with the curve Lichess publishes:</p>
+            <div class="calc">
+              <p>A = 103.1668 · e^(−0.04354 · loss) − 3.1669</p>
+              <p>A = 103.1668 · e^(−0.04354 · 10) − 3.1669</p>
+              <p>A = 103.1668 · 0.64702 − 3.1669</p>
+              <p class="result">A(loss 10) = 63.6 %</p>
+              <p class="step">No loss gives 100 %, a loss of 20 points gives 40.0 %.</p>
+            </div>
+            <p>
+              For a whole game, a plain average hides blunders: 29 perfect moves and one blunder still
+              average about 97 %. The harmonic mean is pulled down hard by one low value. The game
+              accuracy is the middle of both, so a blunder clearly shows without ruling the whole game.
+              Moves with only one legal option are left out. This is my own estimate and is not the
+              same as Chess.com's accuracy score.
+            </p>
+
+            <h3>Step 6: phases and turning points</h3>
+            <ul>
+              <li><strong>Opening:</strong> the first 10 moves of each side.</li>
+              <li><strong>Endgame:</strong> from the first position with 26 or less piece material (queen 9, rook 5, bishop and knight 3; pawns and kings do not count). At the start there are 2 · 31 = 62, so 26 means, for example, a rook, a bishop and a knight each.</li>
+              <li><strong>Middlegame:</strong> everything in between.</li>
+              <li><strong>Turning point:</strong> a move after which the expected result changed sides (White better at 60 % or more, Black better at 40 % or less) and the chance swung by at least 15 points. The four biggest are shown.</li>
+            </ul>
+
             <h3>Testing the rules</h3>
             <p>
-              The rules are in one file without any page code, so they can be tested alone. 19 tests
-              check the curve against the hand calculation above, every limit, Black's point of view and
-              each special situation. They run with <code>node --test projects/chess-analysis/tests/</code>.
+              The rules are in files without any page code, so they can be tested alone. 45 tests check
+              the curves against the hand calculations above, every limit, Black's point of view, the
+              special situations, accuracy, phases, turning points, the statistics and the reading of
+              Chess.com data. They run with <code>node --test projects/chess-analysis/tests/</code>.
               On the sample game, the analysis gives Morphy 16 best moves and no errors, and marks
               15...Nxd7 as the mistake that allows mate in two, which matches how this famous game is
               usually annotated.
@@ -439,8 +554,8 @@
                   <tr><td>2</td><td>Import games by Chess.com username through the public API, with month and format filters</td><td><span class="status status-completed">Completed</span></td></tr>
                   <tr><td>3</td><td>Run Stockfish in the browser: evaluation bar, best move with arrow, engine line</td><td><span class="status status-completed">Completed</span></td></tr>
                   <tr><td>4</td><td>Classify every move from the change in winning chance, tested, with a game report</td><td><span class="status status-completed">Completed</span></td></tr>
-                  <tr><td>5</td><td>Game review: evaluation graph, turning points, opening and endgame notes, accuracy estimate</td><td><span class="status status-planned">Planned</span></td></tr>
-                  <tr><td>6</td><td>Save analyses in the visitor's browser and show statistics</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>5</td><td>Game review: winning-chance graph, turning points, opening and endgame notes, accuracy estimate</td><td><span class="status status-completed">Completed</span></td></tr>
+                  <tr><td>6</td><td>Save analyses in the visitor's browser (opt-in) and show statistics across games</td><td><span class="status status-completed">Completed</span></td></tr>
                   <tr><td>7</td><td>Speed, accessibility and testing on phones</td><td><span class="status status-planned">Planned</span></td></tr>
                 </tbody>
               </table>

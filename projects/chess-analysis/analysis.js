@@ -20,6 +20,12 @@ export function cached(fen) {
   return cache.get(fen);
 }
 
+/* Puts a known result into the memory, e.g. from a saved game (Phase 6),
+   so the position does not need the engine again. */
+export function remember(fen, result) {
+  cache.set(fen, result);
+}
+
 /* Positions that need no engine: the game is over on the board. */
 function finishedPosition(fen) {
   const chess = new Chess(fen);

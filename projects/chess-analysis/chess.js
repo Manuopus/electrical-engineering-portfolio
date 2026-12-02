@@ -16,13 +16,17 @@
    ========================================================= */
 
 import { Chess } from "./vendor/chess.js";
-import { analyseGame, cached, cancel, evaluate, forgetAll, startEngine } from "./analysis.js";
+import { analyseGame, cached, cancel, evaluate, forgetAll, remember, startEngine } from "./analysis.js";
 import { drawArrow, drawBoard, focusSquare, moveFocus, pieceName, piecesFromFen, showPosition, sideToMove } from "./board.js";
 import { formatTimeControl, openingFromUrl } from "./chesscom.js";
-import { CATEGORIES, classifyMove } from "./classify.js";
+import { CATEGORIES, classifyMove, countCategories, formatEvaluation, winPercent } from "./classify.js";
+import { accuracyOf, findPhases, phaseAccuracy, phaseNotes, turningPoints } from "./gamereview.js";
+import { createEvalGraph } from "./graph.js";
 import { setupImporter } from "./importer.js";
-import { showEngineOutput, showEvalBar, showMoveReview, showReport } from "./review.js";
+import { showEngineOutput, showEvalBar, showGameReview, showMoveReview } from "./review.js";
 import { SAMPLE_GAME } from "./sample-game.js";
+import { setupStatsView } from "./statsview.js";
+import { deleteAll, isSavingEnabled, saveGame } from "./storage.js";
 
 /* ---------- 1. Loading a game ---------- */
 
@@ -38,6 +42,7 @@ function loadGame(pgn) {
   const moves = chess.history({ verbose: true });
 
   return {
+    pgn, // kept so a finished analysis can be saved (Phase 6)
     headers: chess.getHeaders(),
     moves,
     positions: [moves.length ? moves[0].before : chess.fen(), ...moves.map((move) => move.after)],
@@ -255,6 +260,16 @@ const elements = {
   reviewBlock: document.getElementById("review-block"),
   review: document.getElementById("move-review"),
   reportBlock: document.getElementById("report-block"),
+  gameReview: {
+    accuracyWhite: document.getElementById("accuracy-white"),
+    accuracyBlack: document.getElementById("accuracy-black"),
+    phaseTable: document.getElementById("phase-table"),
+    turningPoints: document.getElementById("turning-points"),
+    phaseNotes: document.getElementById("phase-notes"),
+    table: document.getElementById("report-table"),
+    moments: document.getElementById("key-moments"),
+  },
+  graphArea: document.getElementById("graph-area"),
   reportTable: document.getElementById("report-table"),
   moments: document.getElementById("key-moments"),
 };
@@ -474,8 +489,10 @@ async function analyseCurrentGame() {
   engine.progressBar.value = 0;
 
   try {
-    await startEngine();
     const game = app.game;
+    // A saved game (Phase 6) already has every evaluation: then the engine is not needed at all.
+    const needsEngine = game.positions.some((fen) => !cached(fen));
+    if (needsEngine) await startEngine();
     const complete = await analyseGame(game.positions, (done, total) => {
       if (app.game !== game) return;
       engine.progressText.textContent = `Analysing position ${done} of ${total}…`;
@@ -485,8 +502,9 @@ async function analyseCurrentGame() {
     if (complete && app.game === game) {
       app.analysing = false;
       engine.progress.hidden = true;
-      announce("Analysis finished. The game report is ready.");
+      announce("Analysis finished. The game review is ready.");
       render();
+      saveIfEnabled();
     }
   } catch (error) {
     console.error(error);
@@ -514,6 +532,8 @@ function stopAnalysis() {
 function forgetData() {
   forgetAll();
   importer.forget();
+  deleteAll(); // saved games and the "remember" switch (Phase 6)
+  statsView.reset();
   app.engineOn = false;
   app.analysing = false;
   app.game.reviews.clear();
@@ -525,7 +545,123 @@ function forgetData() {
   engine.analyse.textContent = "Analyse this game";
   render();
 
-  setText("forget-status", "Done. Saved username, analyses and downloaded games are deleted from this page.");
+  setText("forget-status", "Done. Saved games, username, analyses and downloaded games are deleted from this page.");
+}
+
+/* ---------- 8. Game review and saved games (Phases 5 and 6) ---------- */
+
+/* Everything the game review needs, or null while some move is not judged yet. */
+function buildGameReview() {
+  const { moves, positions, headers } = app.game;
+  const reviews = moves.map((_, index) => reviewOf(index + 1));
+  if (!app.engineOn || !reviews.length || !reviews.every(Boolean)) return null;
+
+  const evaluations = positions.map((fen) => cached(fen).score);
+  const chances = evaluations.map(winPercent);
+  const phases = findPhases(positions);
+  const own = (player) => reviews.filter((review) => review.mover === player);
+
+  return {
+    reviews,
+    chances,
+    accuracy: { w: accuracyOf(own("w")), b: accuracyOf(own("b")) },
+    phaseAccuracy: { w: phaseAccuracy(reviews, "w", phases), b: phaseAccuracy(reviews, "b", phases) },
+    turningPoints: turningPoints(chances).map((point) => ({ ...point, san: moves[point.ply - 1].san })),
+    notes: phaseNotes(evaluations, phases, headers.Result),
+  };
+}
+
+/* The graph: White's chance after every move that has been evaluated so far
+   (null for the rest), so it grows while the analysis runs. */
+function renderGraph() {
+  elements.graphArea.hidden = !app.engineOn;
+  if (!app.engineOn) return;
+
+  const { moves, positions } = app.game;
+  const chances = positions.map((fen) => {
+    const result = cached(fen);
+    return result ? winPercent(result.score) : null;
+  });
+  const marks = moves.map((_, index) => ({ ply: index + 1, category: reviewOf(index + 1)?.category }));
+
+  graph.update({
+    chances,
+    current: isOnSideLine() ? app.side.fromPly : app.ply,
+    marks,
+    describe(ply) {
+      if (ply === 0) return `Start · ${formatEvaluation(cached(positions[0]).score)}`;
+      const review = reviewOf(ply);
+      const parts = [`${moveNumber(ply)} ${moves[ply - 1].san}`, formatEvaluation(cached(positions[ply]).score)];
+      if (review) parts.push(CATEGORIES[review.category].label);
+      return parts.join(" · ");
+    },
+  });
+}
+
+// A stable id for the game: Chess.com's own id, or a short checksum of the PGN text.
+function gameId() {
+  if (app.source?.id) return app.source.id;
+  let hash = 0;
+  for (const char of app.game.moves.map((m) => m.san).join(" ")) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return `pgn-${(hash >>> 0).toString(36)}`;
+}
+
+/* Saves the finished analysis, if the visitor switched saving on.
+   Only what is needed to show it again: the PGN, the evaluations (without long lines)
+   and the numbers for the statistics. */
+function saveIfEnabled() {
+  if (!isSavingEnabled()) return;
+  const review = buildGameReview();
+  if (!review) return;
+
+  const { headers, positions } = app.game;
+  saveGame({
+    id: gameId(),
+    savedAt: Date.now(),
+    username: app.source?.username || null,
+    userColor: app.source?.userColor || null,
+    outcome: app.source?.outcome || null,
+    timeClass: app.source?.timeClass || null,
+    url: app.source?.url || null,
+    white: headers.White || "White",
+    black: headers.Black || "Black",
+    result: headers.Result || "*",
+    pgn: app.game.pgn,
+    accuracy: review.accuracy,
+    phaseAccuracy: review.phaseAccuracy,
+    counts: { w: countCategories(review.reviews, "w"), b: countCategories(review.reviews, "b") },
+    evaluations: positions.map((fen) => {
+      const result = cached(fen);
+      return { score: result.score, bestMove: result.bestMove, pv: result.pv.slice(0, 6), depth: result.depth };
+    }),
+  });
+  statsView.refresh(app.source?.username);
+}
+
+/* Opens a saved game: its evaluations go straight into the memory, so the whole
+   review appears at once, without the engine. */
+function openSavedGame(record) {
+  try {
+    const { positions } = loadGame(record.pgn);
+    positions.forEach((fen, index) => {
+      const saved = record.evaluations?.[index];
+      if (saved) remember(fen, saved);
+    });
+    app.engineOn = true;
+    showGame(record.pgn, {
+      id: record.id,
+      username: record.username,
+      userColor: record.userColor,
+      outcome: record.outcome,
+      timeClass: record.timeClass,
+      url: record.url,
+    });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    elements.analysis.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  } catch (error) {
+    console.error(error);
+    setText("move-status", "This saved game could not be opened.");
+  }
 }
 
 /* The engine's suggested line from the position on screen, shown as a side line you
@@ -592,14 +728,14 @@ function renderEngine(fen) {
     else button.removeAttribute("aria-label");
   });
 
-  // The report appears when every move has been judged.
-  const reviews = app.game.moves.map((_, index) => reviewOf(index + 1));
-  const complete = app.engineOn && reviews.length > 0 && reviews.every(Boolean);
-  elements.reportBlock.hidden = !complete;
-  if (complete) showReport(elements.reportTable, elements.moments, reviews, goTo);
+  // The game review appears when every move has been judged; the graph grows while it runs.
+  const report = buildGameReview();
+  elements.reportBlock.hidden = !report;
+  if (report) showGameReview(elements.gameReview, report, goTo);
+  renderGraph();
 }
 
-/* ---------- 8. Render ---------- */
+/* ---------- 9. Render ---------- */
 
 // Describes the shown position in words, e.g. "after 5. Qxf3" or "your line, after 9... Nf6".
 function describePosition() {
@@ -660,7 +796,7 @@ function render() {
   renderEngine(fen);
 }
 
-/* ---------- 9. Showing a new game ---------- */
+/* ---------- 10. Showing a new game ---------- */
 
 /* Loads a game into the app. `source` is the Chess.com game summary (or null for the
    sample); its userColor puts the player's own pieces at the bottom of the board. */
@@ -689,7 +825,7 @@ function showGame(pgn, source = null) {
   else elements.engine.start.hidden = false;
 }
 
-/* ---------- 10. Input: buttons, lists, board, keyboard ---------- */
+/* ---------- 11. Input: buttons, lists, board, keyboard ---------- */
 
 function setupControls() {
   // One listener on the button group handles all its buttons ("event delegation").
@@ -776,8 +912,21 @@ function setupControls() {
 
 /* ---------- Start ---------- */
 let importer = { forget() {} }; // replaced by the real importer below
+let statsView = { refresh() {}, reset() {} }; // replaced below
+let graph = { update() {} }; // replaced below
 // Modules always run after the HTML has loaded, so every element exists here.
 if (elements.board) {
+  graph = createEvalGraph(document.getElementById("eval-graph"), goTo);
+
+  // Phase 6: the statistics panel. Switching saving on saves the current game at once
+  // if its analysis is already finished.
+  statsView = setupStatsView({
+    onToggle(on) {
+      if (on) saveIfEnabled();
+    },
+    onOpen: openSavedGame,
+  });
+
   try {
     showGame(SAMPLE_GAME);
     setupControls();
@@ -794,6 +943,7 @@ if (elements.board) {
     onGameSelected(game) {
       try {
         showGame(game.pgn, game);
+        statsView.refresh(game.username); // show this player's statistics, if any are saved
         const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         elements.analysis.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
       } catch (error) {

@@ -48,7 +48,7 @@ Content rules in `js/data.js`:
 | 01 | This website | In progress |
 | 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
 | 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
-| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–4 done, Phase 5 (game review) next |
+| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–6 done, Phase 7 (speed, accessibility, phone testing) next |
 
 Project 04 runs entirely in the visitor's browser so it works on GitHub Pages for any visitor:
 Chess.com Published Data API from JavaScript, Stockfish as WebAssembly in a Web Worker
@@ -58,7 +58,11 @@ Libraries are pinned copies in `projects/chess-analysis/vendor/`, each with its 
 credits go in the page's Links section and footer.
 Modules: `chess.js` (app state + render), `board.js` (drawing), `chesscom.js` (API, no DOM),
 `importer.js` (games panel), `engine.js` (Stockfish worker, UCI), `analysis.js` (cache, queue,
-White's-view scores), `classify.js` (pure rules), `review.js` (engine/review UI), `sample-game.js`.
+White's-view scores), `classify.js` (pure rules), `review.js` (engine/review UI), `gamereview.js`
+(accuracy, phases, turning points; pure), `graph.js` (SVG graph), `storage.js` (opt-in localStorage),
+`stats.js` (pure) + `statsview.js` (statistics panel), `sample-game.js`.
+Saving is OFF by default (the user asked for nothing to stay on the device unless chosen);
+"Forget my data" must delete everything the page stores.
 Engine: `vendor/stockfish/stockfish-19-lite-single.*` (Stockfish.js 19.0.1), depth 16.
 Classification: loss in win-percentage points (Lichess curve), limits 2/5/10/20; the reasons are
 documented on the page. Run the tests with `node --test projects/chess-analysis/tests/` after any change

@@ -6,6 +6,7 @@
    ========================================================= */
 
 import { CATEGORIES, countCategories, formatEvaluation, winPercent } from "./classify.js";
+import { describeAdvantage } from "./gamereview.js";
 
 /* ---------- Evaluation bar ---------- */
 
@@ -24,17 +25,9 @@ export function showEvalBar(bar, evaluation) {
   bar.style.setProperty("--eval", white.toFixed(1));
   value.textContent = formatEvaluation(evaluation);
   bar.classList.toggle("is-black-better", white < 50); // the number moves to Black's end of the bar
-  bar.setAttribute("aria-label", `Evaluation ${formatEvaluation(evaluation)}, ${describeAdvantage(white)}`);
-}
-
-function describeAdvantage(white) {
-  if (white >= 97) return "White is winning";
-  if (white >= 75) return "White is much better";
-  if (white >= 57) return "White is slightly better";
-  if (white > 43) return "about equal";
-  if (white > 25) return "Black is slightly better";
-  if (white > 3) return "Black is much better";
-  return "Black is winning";
+  // "White was clearly better" → "White is clearly better" for the position on screen now
+  const words = describeAdvantage(white).replace(" was ", " is ");
+  bar.setAttribute("aria-label", `Evaluation ${formatEvaluation(evaluation)}, ${words}`);
 }
 
 /* ---------- Engine box ---------- */
@@ -123,11 +116,63 @@ function paragraph(className, text) {
   return p;
 }
 
-/* ---------- Game report ---------- */
+/* ---------- Game review (Phase 5) ---------- */
+
+const moveLabel = (ply, san) => `${Math.ceil(ply / 2)}${ply % 2 === 1 ? "." : "..."} ${san}`;
+const percent = (value) => (value == null ? "–" : `${value.toFixed(1)} %`);
+
+/* Fills the whole game review:
+     report.accuracy       { w, b } in percent
+     report.phaseAccuracy  { w: { opening, middlegame, endgame }, b: { ... } }
+     report.turningPoints  [{ ply, san, from, to }]  (White's chance before and after)
+     report.notes          [{ text }]
+     report.reviews        one review per move
+   onJump(ply) shows that move on the board. */
+export function showGameReview(elements, report, onJump) {
+  elements.accuracyWhite.textContent = percent(report.accuracy.w);
+  elements.accuracyBlack.textContent = percent(report.accuracy.b);
+
+  // Accuracy by phase: one row per phase, White and Black side by side.
+  const phaseRows = ["opening", "middlegame", "endgame"].map((phase) => {
+    const row = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.textContent = phase.charAt(0).toUpperCase() + phase.slice(1);
+    const w = document.createElement("td");
+    const b = document.createElement("td");
+    w.textContent = percent(report.phaseAccuracy.w[phase]);
+    b.textContent = percent(report.phaseAccuracy.b[phase]);
+    row.append(name, w, b);
+    return row;
+  });
+  elements.phaseTable.tBodies[0].replaceChildren(...phaseRows);
+
+  // Turning points: the moves after which the expected result changed.
+  if (!report.turningPoints.length) {
+    elements.turningPoints.replaceChildren(listItem(paragraph("panel-empty", "No turning points: the game never changed sides.")));
+  } else {
+    elements.turningPoints.replaceChildren(
+      ...report.turningPoints.map((point) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "moment";
+        const arrow = point.to > point.from ? "↑" : "↓";
+        button.textContent = `${moveLabel(point.ply, point.san)}: White ${Math.round(point.from)} % ${arrow} ${Math.round(point.to)} %`;
+        button.addEventListener("click", () => onJump(point.ply));
+        return listItem(button);
+      }),
+    );
+  }
+
+  elements.phaseNotes.replaceChildren(...report.notes.map((note) => paragraph("phase-note", note.text)));
+  showReport(elements.table, elements.moments, report.reviews, onJump);
+}
+
+/* ---------- Move types and biggest errors (Phase 4) ---------- */
 
 /* reviews: one review per move of the game (index 0 = the first move).
    Fills the table of categories per player and the list of the biggest errors. */
-export function showReport(table, momentsList, reviews, onJump) {
+function showReport(table, momentsList, reviews, onJump) {
   const white = countCategories(reviews, "w");
   const black = countCategories(reviews, "b");
 
@@ -171,8 +216,7 @@ export function showReport(table, momentsList, reviews, onJump) {
       badge.className = `review-badge is-${review.category}`;
       badge.textContent = CATEGORIES[review.category].symbol;
       badge.setAttribute("aria-hidden", "true");
-      const number = `${Math.ceil(review.ply / 2)}${review.ply % 2 === 1 ? "." : "..."}`;
-      button.append(badge, ` ${number} ${review.san}: ${CATEGORIES[review.category].label.toLowerCase()}, −${review.loss.toFixed(0)} points`);
+      button.append(badge, ` ${moveLabel(review.ply, review.san)}: ${CATEGORIES[review.category].label.toLowerCase()}, −${review.loss.toFixed(0)} points`);
       button.addEventListener("click", () => onJump(review.ply));
       return listItem(button);
     }),
