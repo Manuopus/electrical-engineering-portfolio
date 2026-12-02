@@ -17,6 +17,7 @@
 /* ---------- 1. Chess tokens ---------- */
 :root {
   /* Move review colours (Phase 4): from best (turquoise) to blunder (red) */
+  --review-brilliant: #5aa9ff;
   --review-best: #34e0d0;
   --review-excellent: #6be38f;
   --review-good: #9fc9a8;
@@ -28,7 +29,9 @@
   --review-forced: #9aaecb;
 
   --board-light: #d3dde9;   /* light squares: pale steel blue */
-  --board-dark: #6a86a8;    /* dark squares: mid steel blue */
+  --board-dark: #58759a;    /* dark squares: steel blue (dark enough for white coordinates, 4.74:1) */
+  --coord-on-light: #3b5372; /* coordinates on light squares: 5.73:1 */
+  --coord-on-dark: #ffffff;
   --eval-white: #e7eef8;
   --eval-black: #050a13;
   --eval-width: 34px;       /* wide enough for "−1.25" */
@@ -302,8 +305,9 @@
 .coord-rank { top: 4px; left: 4px; }
 .coord-file { right: 4px; bottom: 4px; }
 
-.square.is-light .coord { color: var(--board-dark); }
-.square.is-dark .coord { color: var(--board-light); }
+/* Both colours pass the 4.5:1 contrast rule for small text (WCAG) */
+.square.is-light .coord { color: var(--coord-on-light); }
+.square.is-dark .coord { color: var(--coord-on-dark); }
 
 /* Pieces fill their square; z-index keeps them above the last-move tint */
 .piece {
@@ -525,6 +529,7 @@
   display: none;
 }
 
+.move[data-category="brilliant"] .move-mark { color: var(--review-brilliant); }
 .move[data-category="best"] .move-mark { color: var(--review-best); }
 .move[data-category="excellent"] .move-mark { color: var(--review-excellent); }
 .move[data-category="good"] .move-mark { color: var(--review-good); }
@@ -674,6 +679,7 @@
   line-height: 1;
 }
 
+.review-badge.is-brilliant { --badge: var(--review-brilliant); }
 .review-badge.is-best { --badge: var(--review-best); }
 .review-badge.is-excellent { --badge: var(--review-excellent); }
 .review-badge.is-good { --badge: var(--review-good); }
@@ -681,6 +687,39 @@
 .review-badge.is-mistake { --badge: var(--review-mistake); }
 .review-badge.is-blunder { --badge: var(--review-blunder); }
 .review-badge.is-forced { --badge: var(--review-forced); }
+
+/* The "Why?" box: the reason for the verdict, with a left border in the category colour */
+.review-why {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--why, var(--review-good));
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: var(--surface);
+}
+
+.review-why.is-brilliant { --why: var(--review-brilliant); }
+.review-why.is-best { --why: var(--review-best); }
+.review-why.is-excellent { --why: var(--review-excellent); }
+.review-why.is-good { --why: var(--review-good); }
+.review-why.is-inaccuracy { --why: var(--review-inaccuracy); }
+.review-why.is-mistake { --why: var(--review-mistake); }
+.review-why.is-blunder { --why: var(--review-blunder); }
+.review-why.is-forced { --why: var(--review-forced); }
+
+.review-why-title {
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.review-why-text {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--text);
+}
 
 .review-note {
   margin-top: 8px;
@@ -1421,8 +1460,10 @@
 /* ---------- 8. Responsive ---------- */
 /* Below 980px the panel moves under the board */
 @media (max-width: 980px) {
+  /* minmax(0, 1fr) instead of 1fr: a plain 1fr column never gets narrower than its
+     widest content, which pushed the board past the screen edge on 320 px phones */
   .analysis-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .panel {
@@ -1493,6 +1534,15 @@
 
   .stats-body {
     padding: 16px 12px 12px;
+  }
+
+  /* Five buttons must fit next to each other on a 320 px screen: 5 · 40 + 4 · 6 = 224 px */
+  .move-nav {
+    gap: 6px;
+  }
+
+  .move-nav-button {
+    min-width: 40px;
   }
 
   .bar-row {

@@ -48,7 +48,7 @@ Content rules in `js/data.js`:
 | 01 | This website | In progress |
 | 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
 | 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
-| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–6 done, Phase 7 (speed, accessibility, phone testing) next |
+| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–6 done; Phase 7 done except a test on a real phone |
 
 Project 04 runs entirely in the visitor's browser so it works on GitHub Pages for any visitor:
 Chess.com Published Data API from JavaScript, Stockfish as WebAssembly in a Web Worker
@@ -63,6 +63,11 @@ White's-view scores), `classify.js` (pure rules), `review.js` (engine/review UI)
 `stats.js` (pure) + `statsview.js` (statistics panel), `sample-game.js`.
 Saving is OFF by default (the user asked for nothing to stay on the device unless chosen);
 "Forget my data" must delete everything the page stores.
+`explain.js` (pure, tested): the "Why?" sentence for each judged move and the Brilliant rule.
+VERSIONING: `projects/chess-analysis/index.html` loads every module through an import map with
+`?v=N` (plus modulepreload links and `chess.css?v=N`). After changing ANY app file, raise N
+everywhere in that <head>, and add new modules to the import map and the preload list.
+Otherwise visitors can get old cached files next to new ones and the app breaks.
 Engine: `vendor/stockfish/stockfish-19-lite-single.*` (Stockfish.js 19.0.1), depth 16.
 Classification: loss in win-percentage points (Lichess curve), limits 2/5/10/20; the reasons are
 documented on the page. Run the tests with `node --test projects/chess-analysis/tests/` after any change

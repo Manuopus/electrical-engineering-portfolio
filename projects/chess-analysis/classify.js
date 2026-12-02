@@ -21,6 +21,8 @@
 
 // The categories, from best to worst, with the symbol shown next to the move.
 export const CATEGORIES = {
+  // "Brilliant" is decided in explain.js: a best or excellent move that sacrifices material
+  brilliant: { label: "Brilliant", symbol: "!!" },
   best: { label: "Best move", symbol: "★" },
   excellent: { label: "Excellent", symbol: "!" },
   good: { label: "Good", symbol: "✓" },

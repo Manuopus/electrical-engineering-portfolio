@@ -22,13 +22,61 @@
 
   <!-- The shared portfolio styles first, then the styles that only this app needs -->
   <link rel="stylesheet" href="../../css/style.css">
-  <link rel="stylesheet" href="chess.css">
+  <link rel="stylesheet" href="chess.css?v=7">
+
+  <!-- VERSION: after changing any file of this app, raise the number "v=7" everywhere in
+       this <head> (search and replace "v=7"). Browsers keep files for a while (GitHub Pages
+       allows 10 minutes); a new number makes them fetch ALL new files together, so a visitor
+       never mixes an old file with a new one.
+
+       The import map below says: whenever a module imports "./classify.js", load
+       "./classify.js?v=7". The modules themselves stay unchanged. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "./analysis.js": "./analysis.js?v=7",
+        "./board.js": "./board.js?v=7",
+        "./chesscom.js": "./chesscom.js?v=7",
+        "./classify.js": "./classify.js?v=7",
+        "./engine.js": "./engine.js?v=7",
+        "./explain.js": "./explain.js?v=7",
+        "./gamereview.js": "./gamereview.js?v=7",
+        "./graph.js": "./graph.js?v=7",
+        "./importer.js": "./importer.js?v=7",
+        "./review.js": "./review.js?v=7",
+        "./sample-game.js": "./sample-game.js?v=7",
+        "./stats.js": "./stats.js?v=7",
+        "./statsview.js": "./statsview.js?v=7",
+        "./storage.js": "./storage.js?v=7",
+        "./vendor/chess.js": "./vendor/chess.js?v=7"
+      }
+    }
+  </script>
+
+  <!-- modulepreload: start downloading every module at once, instead of finding them one
+       by one (chess.js → board.js → ...). The page is ready sooner. -->
+  <link rel="modulepreload" href="chess.js?v=7">
+  <link rel="modulepreload" href="vendor/chess.js?v=7">
+  <link rel="modulepreload" href="board.js?v=7">
+  <link rel="modulepreload" href="classify.js?v=7">
+  <link rel="modulepreload" href="explain.js?v=7">
+  <link rel="modulepreload" href="review.js?v=7">
+  <link rel="modulepreload" href="gamereview.js?v=7">
+  <link rel="modulepreload" href="graph.js?v=7">
+  <link rel="modulepreload" href="analysis.js?v=7">
+  <link rel="modulepreload" href="engine.js?v=7">
+  <link rel="modulepreload" href="importer.js?v=7">
+  <link rel="modulepreload" href="chesscom.js?v=7">
+  <link rel="modulepreload" href="storage.js?v=7">
+  <link rel="modulepreload" href="stats.js?v=7">
+  <link rel="modulepreload" href="statsview.js?v=7">
+  <link rel="modulepreload" href="sample-game.js?v=7">
 
   <!-- main.js: menu and header (shared). chess.js: the app (this project only).
        type="module" lets chess.js import other files. Modules only run from a web server
        (GitHub Pages or VS Code Live Server), not when the file is double-clicked. -->
   <script src="../../js/main.js" defer></script>
-  <script type="module" src="chess.js"></script>
+  <script type="module" src="chess.js?v=7"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -186,7 +234,9 @@
                   <h3 class="graph-title">Winning chance over the game</h3>
                   <p class="graph-help">Light: White's share. Dots: errors. Click to jump to a move.</p>
                 </div>
-                <div class="eval-graph" id="eval-graph"></div>
+                <!-- role="img" + aria-label: screen readers hear a summary in words (set by chess.js);
+                     the move list below is the same data as a list you can step through. -->
+                <div class="eval-graph" id="eval-graph" role="img" aria-label="Winning chance graph"></div>
               </div>
 
               <!-- Screen readers read this out after every step ("after 5. Qxf3") -->
@@ -375,6 +425,7 @@
             <li><a href="#objective">Objective</a></li>
             <li><a href="#architecture">Architecture</a></li>
             <li><a href="#judging">How moves are judged</a></li>
+            <li><a href="#performance">Speed and accessibility</a></li>
             <li><a href="#roadmap">Roadmap</a></li>
             <li><a href="#problems">Problems and solutions</a></li>
             <li><a href="#learned">What I learned</a></li>
@@ -428,6 +479,7 @@
               <li><code>classify.js</code>: the rules for judging a move. Pure functions, tested on their own (<code>tests/classify.test.mjs</code>).</li>
               <li><code>review.js</code>: shows the evaluation bar, the engine box, the move review and the game review.</li>
               <li><code>gamereview.js</code>: accuracy, game phases, turning points and the notes in words. Pure functions, tested.</li>
+              <li><code>explain.js</code>: the "Why?" sentences and the brilliant-move rule. Pure functions, tested on real positions.</li>
               <li><code>graph.js</code>: draws the winning-chance graph in SVG, with hover and click.</li>
               <li><code>storage.js</code>: saves analysed games in this browser, only when the visitor switches it on.</li>
               <li><code>stats.js</code> and <code>statsview.js</code>: calculate and show the statistics across saved games.</li>
@@ -474,6 +526,7 @@
                   <tr><th scope="col">Category</th><th scope="col">Chance lost</th><th scope="col">From an equal position, roughly</th></tr>
                 </thead>
                 <tbody>
+                  <tr><td>!! Brilliant</td><td>a best or excellent move that sacrifices material (see step 7)</td><td>–</td></tr>
                   <tr><td>★ Best move</td><td>the engine's own move</td><td>–</td></tr>
                   <tr><td>! Excellent</td><td>under 2 points</td><td>under 0.2 pawns</td></tr>
                   <tr><td>✓ Good</td><td>2 to 5 points</td><td>0.2 to 0.55 pawns</td></tr>
@@ -525,12 +578,38 @@
               <li><strong>Turning point:</strong> a move after which the expected result changed sides (White better at 60 % or more, Black better at 40 % or less) and the chance swung by at least 15 points. The four biggest are shown.</li>
             </ul>
 
+            <h3>Step 7: why? (explanations and brilliant moves)</h3>
+            <p>
+              The "Why?" box under each judged move explains the verdict in a sentence. It plays the
+              engine's lines on a board and checks what happens, using material values (pawn 1, knight
+              and bishop 3, rook 5, queen 9). In this order, it looks for:
+            </p>
+            <ol>
+              <li>a forced checkmate for the opponent after the move,</li>
+              <li>a forced checkmate the player missed,</li>
+              <li>material lost: the opponent's best answer takes something that is not won back,</li>
+              <li>material the best move would have won,</li>
+              <li>otherwise: the opponent's strong reply and the better move with its line.</li>
+            </ol>
+            <p>
+              A move is <strong>brilliant</strong> when it is the best or an excellent move, gives up at
+              least 2 points of material (a piece for a pawn, or more) after the opponent's best answer,
+              and still leaves the player a winning chance of 50 % or more. Giving material away in a
+              game that is already won does not count, unless the sacrifice forces checkmate. In the
+              sample game this marks Morphy's 16. Qb8+!!, the queen sacrifice that is followed by mate.
+            </p>
+            <p>
+              The explanations describe what the engine's lines show; they do not understand plans the way
+              a human coach does.
+            </p>
+
             <h3>Testing the rules</h3>
             <p>
-              The rules are in files without any page code, so they can be tested alone. 45 tests check
+              The rules are in files without any page code, so they can be tested alone. 56 tests check
               the curves against the hand calculations above, every limit, Black's point of view, the
-              special situations, accuracy, phases, turning points, the statistics and the reading of
-              Chess.com data. They run with <code>node --test projects/chess-analysis/tests/</code>.
+              special situations, accuracy, phases, turning points, the explanations (on real, legal
+              positions such as a hanging queen and the bishop sacrifice on h7), the statistics and the
+              reading of Chess.com data. They run with <code>node --test projects/chess-analysis/tests/</code>.
               On the sample game, the analysis gives Morphy 16 best moves and no errors, and marks
               15...Nxd7 as the mistake that allows mate in two, which matches how this famous game is
               usually annotated.
@@ -540,6 +619,26 @@
               slightly different from a deeper analysis. The categories are my own and are not Chess.com's
               classification.
             </p>
+          </section>
+
+          <section id="performance">
+            <h2>Speed and accessibility</h2>
+            <h3>Speed</h3>
+            <ul>
+              <li><strong>Loading:</strong> the page loads about 330 KB of code and styles (less after GitHub Pages compresses them). The 1.9 MB engine is only downloaded when someone presses "Analyse".</li>
+              <li><strong>All modules at once:</strong> <code>&lt;link rel="modulepreload"&gt;</code> tells the browser about every module at the start, so it downloads them together instead of one after another.</li>
+              <li><strong>Safe updates:</strong> an import map adds a version number to every file (<code>?v=7</code>). After an update the number goes up and every browser fetches all new files together. Without it, a visitor could get an old cached file next to a new one, and the app would break. I found this problem myself while testing.</li>
+              <li><strong>Analysis time:</strong> about 10 seconds for the sample game and 15 to 20 seconds for a 40-move blitz game on a laptop; a saved game opens in under 0.1 seconds.</li>
+            </ul>
+            <h3>Accessibility</h3>
+            <ul>
+              <li><strong>Keyboard:</strong> every control works without a mouse; the board is one Tab stop with arrow keys inside it.</li>
+              <li><strong>Screen readers:</strong> every square, button and field has a name; moves, analysis results and the graph are also given in words.</li>
+              <li><strong>Contrast:</strong> all text was measured against its background and reaches at least 4.5:1. The board coordinates were only 2.7:1, so the dark squares and the coordinate colours were changed (now 4.7:1 and 5.7:1).</li>
+              <li><strong>Colour is never the only signal:</strong> every move category also has a symbol (★, ?!, ?, ??...), and the three error colours were checked for colour-blind visitors.</li>
+              <li><strong>Small screens:</strong> tested at 320 px and 375 px wide. At 320 px the board was cut off at first, because a grid column could not shrink below its buttons; fixed.</li>
+              <li><strong>Reduced motion:</strong> if a visitor has turned off animations in their system, the page does not animate.</li>
+            </ul>
           </section>
 
           <section id="roadmap">
@@ -556,7 +655,7 @@
                   <tr><td>4</td><td>Classify every move from the change in winning chance, tested, with a game report</td><td><span class="status status-completed">Completed</span></td></tr>
                   <tr><td>5</td><td>Game review: winning-chance graph, turning points, opening and endgame notes, accuracy estimate</td><td><span class="status status-completed">Completed</span></td></tr>
                   <tr><td>6</td><td>Save analyses in the visitor's browser (opt-in) and show statistics across games</td><td><span class="status status-completed">Completed</span></td></tr>
-                  <tr><td>7</td><td>Speed, accessibility and testing on phones</td><td><span class="status status-planned">Planned</span></td></tr>
+                  <tr><td>7</td><td>Speed, accessibility and testing on phones. Done: faster loading, safe updates, contrast and screen-reader fixes, tested at 320 and 375 px in a browser. Still to do: a test on a real phone.</td><td><span class="status status-in-progress">In progress</span></td></tr>
                 </tbody>
               </table>
             </div>

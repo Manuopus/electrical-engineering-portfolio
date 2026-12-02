@@ -75,7 +75,7 @@ export function showMoveReview(container, review) {
   badge.setAttribute("aria-hidden", "true");
   const title = document.createElement("span");
   // "Nf3 is an excellent move", "Bg4 is an inaccuracy", "Qe6 is a blunder"
-  const words = ["excellent", "good"].includes(review.category) ? `${category.label.toLowerCase()} move` : category.label.toLowerCase();
+  const words = ["brilliant", "excellent", "good"].includes(review.category) ? `${category.label.toLowerCase()} move` : category.label.toLowerCase();
   title.textContent = `${review.san} is ${articleFor(words)} ${words}`;
   if (review.category === "forced") title.textContent = `${review.san} was the only legal move`;
   if (review.category === "best") title.textContent = `${review.san} is the best move`;
@@ -86,13 +86,25 @@ export function showMoveReview(container, review) {
   const moverName = review.mover === "w" ? "White" : "Black";
   addFact(facts, `${moverName}'s chance`, `${Math.round(review.winBefore)} % → ${Math.round(review.winAfter)} %`);
   addFact(facts, "Evaluation", `${formatEvaluation(review.before)} → ${formatEvaluation(review.after)}`);
-  if (review.category !== "best" && review.category !== "forced") {
+  if (!["best", "brilliant", "forced"].includes(review.category)) {
     addFact(facts, "Chance lost", `${review.loss.toFixed(1)} points`);
     addFact(facts, "Best was", review.bestSan || "–");
   }
 
-  const notes = review.notes.map((note) => paragraph("review-note", NOTES[note]));
-  container.replaceChildren(head, facts, ...notes);
+  // The "Why?" box: the reason in words (explain.js), right under the verdict.
+  const why = document.createElement("div");
+  why.className = `review-why is-${review.category}`;
+  const whyTitle = document.createElement("p");
+  whyTitle.className = "review-why-title";
+  whyTitle.textContent = "Why?";
+  why.append(whyTitle, paragraph("review-why-text", review.why));
+
+  // The other notes are only shown when the "Why?" text does not already say the same.
+  const notes = review.notes
+    .filter((note) => !(note === "allows-mate" && /checkmate/.test(review.why)))
+    .filter((note) => !(note === "missed-mate" && /checkmate/.test(review.why)))
+    .map((note) => paragraph("review-note", NOTES[note]));
+  container.replaceChildren(head, why, facts, ...notes);
 }
 
 function articleFor(word) {

@@ -20,6 +20,7 @@ import { analyseGame, cached, cancel, evaluate, forgetAll, remember, startEngine
 import { drawArrow, drawBoard, focusSquare, moveFocus, pieceName, piecesFromFen, showPosition, sideToMove } from "./board.js";
 import { formatTimeControl, openingFromUrl } from "./chesscom.js";
 import { CATEGORIES, classifyMove, countCategories, formatEvaluation, winPercent } from "./classify.js";
+import { explainMove, isSacrifice } from "./explain.js";
 import { accuracyOf, findPhases, phaseAccuracy, phaseNotes, turningPoints } from "./gamereview.js";
 import { createEvalGraph } from "./graph.js";
 import { setupImporter } from "./importer.js";
@@ -471,8 +472,14 @@ function computeReview(ply) {
     best: before.bestMove,
     legalMoves,
   });
-  const bestSan = before.bestMove ? engineMoves(app.game.positions[ply - 1], [before.bestMove], 1)[0]?.san : null;
-  return { ...result, mover: move.color, san: move.san, bestSan, before: before.score, after: after.score };
+  const fen = app.game.positions[ply - 1];
+  // A best or excellent move that gives up material and still keeps a good position: "Brilliant".
+  if (isSacrifice({ fen, move, after, review: result })) result.category = "brilliant";
+
+  const bestSan = before.bestMove ? engineMoves(fen, [before.bestMove], 1)[0]?.san : null;
+  // The "Why?" text: what the engine's lines show happening on the board.
+  const why = explainMove({ fen, move, before, after, review: result });
+  return { ...result, mover: move.color, san: move.san, bestSan, why, before: before.score, after: after.score };
 }
 
 /* Starts Stockfish (if needed) and analyses every position of the game. While it runs,
@@ -583,6 +590,20 @@ function renderGraph() {
     return result ? winPercent(result.score) : null;
   });
   const marks = moves.map((_, index) => ({ ply: index + 1, category: reviewOf(index + 1)?.category }));
+
+  // The graph in words, for screen readers: start, end, lowest and highest point.
+  const known = chances.map((chance, ply) => ({ chance, ply })).filter((point) => point.chance != null);
+  if (known.length > 1) {
+    const low = known.reduce((a, b) => (b.chance < a.chance ? b : a));
+    const high = known.reduce((a, b) => (b.chance > a.chance ? b : a));
+    const at = (point) => (point.ply === 0 ? "at the start" : `after ${moveNumber(point.ply)} ${moves[point.ply - 1].san}`);
+    document.getElementById("eval-graph").setAttribute(
+      "aria-label",
+      `Graph of White's winning chance: ${Math.round(known[0].chance)} % at the start, ` +
+        `${Math.round(known.at(-1).chance)} % ${at(known.at(-1))}. ` +
+        `Lowest ${Math.round(low.chance)} % ${at(low)}, highest ${Math.round(high.chance)} % ${at(high)}.`,
+    );
+  }
 
   graph.update({
     chances,
@@ -723,7 +744,7 @@ function renderEngine(fen) {
     const mark = button.querySelector(".move-mark");
     const san = button.firstElementChild.textContent;
     button.dataset.category = moveReview ? moveReview.category : "";
-    mark.textContent = moveReview ? CATEGORIES[moveReview.category].symbol : "";
+    mark.textContent = moveReview ? CATEGORIES[moveReview.category]?.symbol ?? "" : "";
     if (moveReview) button.setAttribute("aria-label", `${san}, ${CATEGORIES[moveReview.category].label.toLowerCase()}`);
     else button.removeAttribute("aria-label");
   });
