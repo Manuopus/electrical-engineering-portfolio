@@ -120,9 +120,11 @@ export function pieceName(code) {
      selected   the square of the selected piece (or null)
      targets    Map of squares the selected piece can go to → is it a capture?
      focus      the square that keeps the board's single Tab stop
+     badge      the review of the last move, shown on the square it went to:
+                { square: "f6", category: "inaccuracy", symbol: "?!", label: "inaccuracy" } or null
    It also writes a spoken label on every square, e.g. "f3, white knight, legal move".
    Squares that already show the right piece keep their <img>. */
-export function showPosition(boardElement, fen, { lastMove = null, selected = null, targets = new Map(), focus = null } = {}) {
+export function showPosition(boardElement, fen, { lastMove = null, selected = null, targets = new Map(), focus = null, badge = null } = {}) {
   const pieces = piecesFromFen(fen);
   boardElement.dataset.turn = sideToMove(fen); // lets the CSS show a hand cursor on the right pieces
 
@@ -154,8 +156,24 @@ export function showPosition(boardElement, fen, { lastMove = null, selected = nu
     square.classList.toggle("is-target", isTarget);
     square.classList.toggle("is-capture", isTarget && targets.get(name));
 
+    // The review symbol of the last move, in the corner of the square it went to.
+    // Only one square ever has it, so every other square's badge is removed.
+    const hasBadge = Boolean(badge) && name === badge.square;
+    let badgeElement = square.querySelector(".square-badge");
+    if (!hasBadge && badgeElement) badgeElement.remove();
+    if (hasBadge) {
+      if (!badgeElement) {
+        badgeElement = document.createElement("span");
+        badgeElement.setAttribute("aria-hidden", "true"); // the square's label says it in words
+        square.append(badgeElement);
+      }
+      badgeElement.className = `review-badge square-badge is-${badge.category}`;
+      badgeElement.textContent = badge.symbol;
+    }
+
     // The words a screen reader says when this square has focus.
     const parts = [name, code ? pieceName(code) : "empty"];
+    if (hasBadge) parts.push(`last move: ${badge.label}`);
     if (name === selected) parts.push("selected");
     if (isTarget) parts.push(targets.get(name) ? "capture" : "legal move");
     square.setAttribute("aria-label", parts.join(", "));

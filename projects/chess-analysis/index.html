@@ -22,61 +22,61 @@
 
   <!-- The shared portfolio styles first, then the styles that only this app needs -->
   <link rel="stylesheet" href="../../css/style.css">
-  <link rel="stylesheet" href="chess.css?v=7">
+  <link rel="stylesheet" href="chess.css?v=8">
 
-  <!-- VERSION: after changing any file of this app, raise the number "v=7" everywhere in
-       this <head> (search and replace "v=7"). Browsers keep files for a while (GitHub Pages
+  <!-- VERSION: after changing any file of this app, raise the number "v=8" everywhere in
+       this <head> (search and replace "v=8"). Browsers keep files for a while (GitHub Pages
        allows 10 minutes); a new number makes them fetch ALL new files together, so a visitor
        never mixes an old file with a new one.
 
        The import map below says: whenever a module imports "./classify.js", load
-       "./classify.js?v=7". The modules themselves stay unchanged. -->
+       "./classify.js?v=8". The modules themselves stay unchanged. -->
   <script type="importmap">
     {
       "imports": {
-        "./analysis.js": "./analysis.js?v=7",
-        "./board.js": "./board.js?v=7",
-        "./chesscom.js": "./chesscom.js?v=7",
-        "./classify.js": "./classify.js?v=7",
-        "./engine.js": "./engine.js?v=7",
-        "./explain.js": "./explain.js?v=7",
-        "./gamereview.js": "./gamereview.js?v=7",
-        "./graph.js": "./graph.js?v=7",
-        "./importer.js": "./importer.js?v=7",
-        "./review.js": "./review.js?v=7",
-        "./sample-game.js": "./sample-game.js?v=7",
-        "./stats.js": "./stats.js?v=7",
-        "./statsview.js": "./statsview.js?v=7",
-        "./storage.js": "./storage.js?v=7",
-        "./vendor/chess.js": "./vendor/chess.js?v=7"
+        "./analysis.js": "./analysis.js?v=8",
+        "./board.js": "./board.js?v=8",
+        "./chesscom.js": "./chesscom.js?v=8",
+        "./classify.js": "./classify.js?v=8",
+        "./engine.js": "./engine.js?v=8",
+        "./explain.js": "./explain.js?v=8",
+        "./gamereview.js": "./gamereview.js?v=8",
+        "./graph.js": "./graph.js?v=8",
+        "./importer.js": "./importer.js?v=8",
+        "./review.js": "./review.js?v=8",
+        "./sample-game.js": "./sample-game.js?v=8",
+        "./stats.js": "./stats.js?v=8",
+        "./statsview.js": "./statsview.js?v=8",
+        "./storage.js": "./storage.js?v=8",
+        "./vendor/chess.js": "./vendor/chess.js?v=8"
       }
     }
   </script>
 
   <!-- modulepreload: start downloading every module at once, instead of finding them one
        by one (chess.js → board.js → ...). The page is ready sooner. -->
-  <link rel="modulepreload" href="chess.js?v=7">
-  <link rel="modulepreload" href="vendor/chess.js?v=7">
-  <link rel="modulepreload" href="board.js?v=7">
-  <link rel="modulepreload" href="classify.js?v=7">
-  <link rel="modulepreload" href="explain.js?v=7">
-  <link rel="modulepreload" href="review.js?v=7">
-  <link rel="modulepreload" href="gamereview.js?v=7">
-  <link rel="modulepreload" href="graph.js?v=7">
-  <link rel="modulepreload" href="analysis.js?v=7">
-  <link rel="modulepreload" href="engine.js?v=7">
-  <link rel="modulepreload" href="importer.js?v=7">
-  <link rel="modulepreload" href="chesscom.js?v=7">
-  <link rel="modulepreload" href="storage.js?v=7">
-  <link rel="modulepreload" href="stats.js?v=7">
-  <link rel="modulepreload" href="statsview.js?v=7">
-  <link rel="modulepreload" href="sample-game.js?v=7">
+  <link rel="modulepreload" href="chess.js?v=8">
+  <link rel="modulepreload" href="vendor/chess.js?v=8">
+  <link rel="modulepreload" href="board.js?v=8">
+  <link rel="modulepreload" href="classify.js?v=8">
+  <link rel="modulepreload" href="explain.js?v=8">
+  <link rel="modulepreload" href="review.js?v=8">
+  <link rel="modulepreload" href="gamereview.js?v=8">
+  <link rel="modulepreload" href="graph.js?v=8">
+  <link rel="modulepreload" href="analysis.js?v=8">
+  <link rel="modulepreload" href="engine.js?v=8">
+  <link rel="modulepreload" href="importer.js?v=8">
+  <link rel="modulepreload" href="chesscom.js?v=8">
+  <link rel="modulepreload" href="storage.js?v=8">
+  <link rel="modulepreload" href="stats.js?v=8">
+  <link rel="modulepreload" href="statsview.js?v=8">
+  <link rel="modulepreload" href="sample-game.js?v=8">
 
   <!-- main.js: menu and header (shared). chess.js: the app (this project only).
        type="module" lets chess.js import other files. Modules only run from a web server
        (GitHub Pages or VS Code Live Server), not when the file is double-clicked. -->
   <script src="../../js/main.js" defer></script>
-  <script type="module" src="chess.js?v=7"></script>
+  <script type="module" src="chess.js?v=8"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -544,6 +544,11 @@
               are in winning chance, they automatically become milder when a game is already decided.
               For example, +8 → +6 is two pawns, but only 95.0 % → 90.1 %, a loss of 4.9 points: "good".
             </p>
+            <p>
+              The symbol of the move on screen is shown in three places: next to the move in the list,
+              in the "This move" box, and on the board itself, in the corner of the square the move
+              went to, so the verdict is visible while stepping through the game without scrolling.
+            </p>
 
             <h3>Step 4: situations the number alone misses</h3>
             <ul>
@@ -627,7 +632,7 @@
             <ul>
               <li><strong>Loading:</strong> the page loads about 330 KB of code and styles (less after GitHub Pages compresses them). The 1.9 MB engine is only downloaded when someone presses "Analyse".</li>
               <li><strong>All modules at once:</strong> <code>&lt;link rel="modulepreload"&gt;</code> tells the browser about every module at the start, so it downloads them together instead of one after another.</li>
-              <li><strong>Safe updates:</strong> an import map adds a version number to every file (<code>?v=7</code>). After an update the number goes up and every browser fetches all new files together. Without it, a visitor could get an old cached file next to a new one, and the app would break. I found this problem myself while testing.</li>
+              <li><strong>Safe updates:</strong> an import map adds a version number to every file (<code>?v=8</code>). After an update the number goes up and every browser fetches all new files together. Without it, a visitor could get an old cached file next to a new one, and the app would break. I found this problem myself while testing.</li>
               <li><strong>Analysis time:</strong> about 10 seconds for the sample game and 15 to 20 seconds for a 40-move blitz game on a laptop; a saved game opens in under 0.1 seconds.</li>
             </ul>
             <h3>Accessibility</h3>

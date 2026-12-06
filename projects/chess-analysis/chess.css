@@ -332,6 +332,35 @@
   background: rgba(52, 224, 208, 0.38);
 }
 
+/* The last move's review symbol on its target square, in the top-right corner.
+   It reuses .review-badge for its colour (--badge) and is scaled to the square size,
+   with a dark ring so it stands out on light and dark squares.
+   Two classes (.review-badge.square-badge) on purpose: .review-badge comes later in this file
+   with a fixed 26 px size, and with only one class here it would win. */
+.review-badge.square-badge {
+  position: absolute;
+  top: 4%;
+  right: 4%;
+  z-index: 3;
+  min-width: 0;
+  width: clamp(13px, 38%, 24px);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: clamp(0.5rem, 1.5vw, 0.8125rem);
+  letter-spacing: -0.04em;
+  box-shadow: 0 0 0 2px var(--bg), 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: badge-in 0.25s var(--ease);
+}
+
+@keyframes badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
 /* A selected piece: a stronger tint on its square */
 .square.is-selected::after {
   content: "";

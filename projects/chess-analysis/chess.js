@@ -775,7 +775,19 @@ function render() {
   const fen = currentFen();
   const targets = app.selected ? legalTargets(fen, app.selected) : new Map();
 
-  showPosition(elements.board, fen, { lastMove: currentMove(), selected: app.selected, targets, focus: app.focus });
+  // The review symbol of the move that led here (★, ?!, ??...), drawn on the square the move
+  // went to, so the verdict is visible on the board without scrolling to the panel.
+  const review = !isOnSideLine() && app.ply > 0 ? reviewOf(app.ply) : null;
+  const badge = review
+    ? {
+        square: app.game.moves[app.ply - 1].to,
+        category: review.category,
+        symbol: CATEGORIES[review.category]?.symbol ?? "",
+        label: CATEGORIES[review.category]?.label.toLowerCase() ?? "",
+      }
+    : null;
+
+  showPosition(elements.board, fen, { lastMove: currentMove(), selected: app.selected, targets, focus: app.focus, badge });
   showPlayers(app.game.headers, app.orientation);
 
   // Board description for screen readers, and a spoken update after every step.
