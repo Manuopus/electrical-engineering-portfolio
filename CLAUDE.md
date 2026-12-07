@@ -48,7 +48,7 @@ Content rules in `js/data.js`:
 | 01 | This website | In progress |
 | 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
 | 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
-| 04 | Chess analysis engine (`projects/chess-analysis/`) | In progress: Phases 1–6 done; Phase 7 done except a test on a real phone |
+| 04 | Chess analysis engine (`projects/chess-analysis/`) | Completed: Phases 1–7; summary PDF on the page (`chess-project-summary.pdf`) |
 
 Project 04 runs entirely in the visitor's browser so it works on GitHub Pages for any visitor:
 Chess.com Published Data API from JavaScript, Stockfish as WebAssembly in a Web Worker
