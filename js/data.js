@@ -21,7 +21,7 @@ const PORTFOLIO = {
       group: "Electrical engineering",
       items: [
         { name: "Voltage, current and resistance", status: "learning" },
-        { name: "Basic circuit theory", status: "learning" },
+        { name: "Basic circuit theory", status: "demonstrated", evidence: "projects/led-resistor.html" },
         { name: "Electronic components", status: "learning" },
         { name: "Circuit analysis", status: "planned" },
         { name: "Sensors and microcontrollers", status: "planned" }
@@ -30,9 +30,9 @@ const PORTFOLIO = {
     {
       group: "Programming",
       items: [
-        { name: "HTML and CSS", status: "learning" },
-        { name: "JavaScript", status: "learning" },
-        { name: "Git and GitHub", status: "learning" },
+        { name: "HTML and CSS", status: "demonstrated", evidence: "https://github.com/Manuopus/electrical-engineering-portfolio" },
+        { name: "JavaScript", status: "demonstrated", evidence: "projects/chess-analysis/index.html" },
+        { name: "Git and GitHub", status: "demonstrated", evidence: "https://github.com/Manuopus/electrical-engineering-portfolio/commits/main" },
         { name: "Python", status: "planned" },
         { name: "C and C++", status: "planned" }
       ]

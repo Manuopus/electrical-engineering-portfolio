@@ -1,0 +1,127 @@
+/* =========================================================
+   CHRISTMAS DECORATION (used by js/christmas.js)
+   Nothing here is visible unless christmas.js adds the elements.
+   ========================================================= */
+
+/* ---------- Lights under the header ---------- */
+.xmas-lights {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 26px;
+  display: flex;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-lights span {
+  position: relative;
+  flex: 0 0 56px;
+  height: 26px;
+}
+
+/* the sagging wire between two bulbs */
+.xmas-lights span::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  height: 16px;
+  border-bottom: 1.5px solid #3a4d6e;
+  border-radius: 0 0 50% 50%;
+}
+
+/* the bulb, hanging from the lowest point of the wire */
+.xmas-lights span::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 4px);
+  top: 9px;
+  width: 8px;
+  height: 12px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  border-top: 3px solid #5d6f8f;
+  background: var(--bulb);
+  box-shadow: 0 0 10px 2px var(--bulb);
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+
+.xmas-lights span:nth-child(4n + 1) { --bulb: #34e0d0; }
+.xmas-lights span:nth-child(4n + 2) { --bulb: #f2b84b; }
+.xmas-lights span:nth-child(4n + 3) { --bulb: #ef5b5b; }
+.xmas-lights span:nth-child(4n + 4) { --bulb: #6be38f; }
+
+.xmas-lights span:nth-child(3n + 2)::after { animation-delay: 0.8s; }
+.xmas-lights span:nth-child(3n + 3)::after { animation-delay: 1.6s; }
+
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; box-shadow: none; }
+}
+
+/* ---------- Tree and snowman above the footer ---------- */
+.xmas-scene {
+  position: relative;
+  height: 170px;
+  margin-top: 48px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.xmas-ground {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 60px;
+}
+
+.xmas-tree,
+.xmas-snowman {
+  position: absolute;
+  bottom: 22px;
+  width: 120px;
+  height: 160px;
+  z-index: 1;
+}
+
+.xmas-tree { left: max(var(--gutter), 8%); }
+.xmas-snowman { right: max(var(--gutter), 8%); }
+
+.xmas-tree .star {
+  transform-origin: 60px 11px;
+  animation: xmas-star 3s ease-in-out infinite;
+}
+
+@keyframes xmas-star {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* ---------- Falling snow ---------- */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;            /* above the content, below the header (50) */
+  pointer-events: none;   /* clicks go straight through the snow */
+}
+
+@media (max-width: 600px) {
+  .xmas-scene { height: 130px; }
+  .xmas-tree,
+  .xmas-snowman {
+    width: 90px;
+    height: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-lights span::after,
+  .xmas-tree .star {
+    animation: none;
+  }
+}
