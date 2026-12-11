@@ -45,9 +45,7 @@
       <header class="project-header">
         <div class="card-meta">
           <span>Project 02 · Electronics</span>
-          <!-- EDIT: change to status-in-progress / "In progress" when you start building,
-               and to status-completed / "Completed" when results are written up -->
-          <span class="status status-planned">Planned</span>
+          <span class="status status-completed">Completed</span>
         </div>
         <h1>Measuring LED current with an Arduino Nano</h1>
         <p class="lead">
@@ -60,6 +58,7 @@
         <nav class="toc" aria-label="On this page">
           <p>On this page</p>
           <ol>
+            <li><a href="#summary">Summary</a></li>
             <li><a href="#objective">Objective</a></li>
             <li><a href="#theory">Theory</a></li>
             <li><a href="#components">Components</a></li>
@@ -69,12 +68,45 @@
             <li><a href="#results">Results</a></li>
             <li><a href="#problems">Problems and solutions</a></li>
             <li><a href="#learned">What I learned</a></li>
+            <li><a href="#conclusion">Conclusion</a></li>
             <li><a href="#improvements">Improvements</a></li>
+            <li><a href="#notebook">Lab notebook</a></li>
             <li><a href="#links">Links</a></li>
           </ol>
         </nav>
 
         <article class="doc">
+          <section id="summary">
+            <h2>Summary</h2>
+            <p>
+              An LED was connected in series with a known resistance of 5 kΩ, 10 kΩ or 20 kΩ and
+              supplied with 5 V over USB. An Arduino Nano measured the voltage across the LED, and the
+              current followed from the voltage across the known resistor using Ohm's law.
+            </p>
+            <p>
+              <strong>Hypothesis:</strong> the current is inversely proportional to the series
+              resistance, so halving the resistance doubles the current. Assuming a 5.0 V supply and
+              2.0 V across the LED, I predicted 0.60 mA at 5 kΩ, 0.30 mA at 10 kΩ and 0.15 mA at 20 kΩ.
+            </p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Setup</th><th>R</th><th>Predicted I</th><th>Measured I</th><th>Difference</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>B: parallel</td><td>5 kΩ</td><td>0.600 mA</td><td>0.529 mA</td><td>−11.8 %</td></tr>
+                  <tr><td>A: one resistor</td><td>10 kΩ</td><td>0.300 mA</td><td>0.286 mA</td><td>−4.7 %</td></tr>
+                  <tr><td>C: series</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>−0.7 %</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The trend confirmed the hypothesis: less resistance gave more current. The proportion was
+              not exact, because the LED voltage was not constant. It rose from 1.825 V to 2.164 V as
+              the current increased.
+            </p>
+          </section>
+
           <section id="objective">
             <h2>Objective</h2>
             <p>
@@ -87,7 +119,6 @@
               All parts come from the Franzis Maker Kit for Arduino.
             </p>
           </section>
-
           <section id="theory">
             <h2>Theory</h2>
             <h3>Ohm's law</h3>
@@ -133,6 +164,38 @@
               Nano's 3.3 V pin, a known voltage, and works out the real supply voltage from it:
             </p>
             <div class="calc"><p class="result">U<sub>B</sub> = 3.3 V · 1023 / N<sub>3V3</sub></p></div>
+            <p>
+              The converter has 1024 steps, so the smallest voltage change it can detect is about:
+            </p>
+            <div class="calc">
+              <p>ΔU = U<sub>B</sub> / 1023 = 4.81 V / 1023</p>
+              <p class="result">ΔU ≈ 0.0047 V = 4.7 mV</p>
+              <p class="step">To reduce noise, the program averages 20 readings for every value it prints.</p>
+            </div>
+
+            <h3>How the current is measured</h3>
+            <p>
+              The Nano cannot measure a current directly. It measures the voltage at the point between
+              the resistor and the LED, called node X. The voltage across the resistor follows from
+              Kirchhoff's voltage law, and the current from Ohm's law with the known resistance:
+            </p>
+            <div class="calc">
+              <p>U<sub>R</sub> = U<sub>B</sub> − U<sub>LED</sub></p>
+              <p class="result">I = U<sub>R</sub> / R</p>
+            </div>
+            <p>
+              The result is only as accurate as the value of <code>R</code>. The resistors have a
+              tolerance of ±5 % (gold band), so the real current can differ from the calculated one by
+              the same amount.
+            </p>
+
+            <h3>Breadboard and LED polarity</h3>
+            <p>
+              On a breadboard, the five holes in one column on the same side of the middle gap are
+              connected inside the board. Parts whose legs share a column are joined, and the two halves
+              of the board are separate. An LED only conducts in one direction: the longer leg (anode)
+              must point towards the positive supply, and the shorter leg (cathode) towards ground.
+            </p>
           </section>
 
           <section id="components">
@@ -143,16 +206,21 @@
                   <tr><th>Part</th><th>Value</th><th>Purpose</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>Arduino Nano</td><td>USB powered, 5 V</td><td>Power source and voltmeter</td></tr>
-                  <tr><td>LED</td><td>With built-in series resistor</td><td>The load being measured</td></tr>
-                  <tr><td>2 resistors</td><td>10 kΩ each (brown, black, orange)</td><td>Known resistance for the current measurement</td></tr>
-                  <tr><td>Breadboard, solid wire</td><td>n/a</td><td>Build without soldering</td></tr>
+                  <tr><td>Arduino Nano and USB cable</td><td>USB powered, 5 V</td><td>Power source and voltmeter</td></tr>
+                  <tr><td>LED</td><td>Red, with built-in series resistor</td><td>The load being measured</td></tr>
+                  <tr><td>2 resistors</td><td>10 kΩ each (brown, black, orange, gold)</td><td>Known resistance for the current measurement</td></tr>
+                  <tr><td>Breadboard</td><td>1</td><td>Build without soldering</td></tr>
+                  <tr><td>Solid wire</td><td>4 pieces, 5–10 cm, about 7 mm stripped at each end</td><td>Connections between the Nano and the parts</td></tr>
                   <tr><td>Arduino IDE</td><td>n/a</td><td>Write and upload the program, read the Serial Monitor</td></tr>
                 </tbody>
               </table>
             </div>
             <p>All parts are from the Franzis Maker Kit for Arduino.</p>
-            <!-- EDIT: add the LED colour you used -->
+            <figure class="photo">
+              <img src="../assets/led-project/parts.jpg" width="750" height="1000" loading="lazy"
+                   alt="The parts laid out on squared paper: a yellow breadboard, a red Arduino Nano, an LED, two resistors and a coil of red wire, below a handwritten parts list.">
+              <figcaption>Preparation: the parts laid out next to my handwritten parts list.</figcaption>
+            </figure>
           </section>
 
           <section id="design">
@@ -291,48 +359,312 @@ void loop() {
 
   delay(1000);
 }</code></pre>
+            <p>
+              Only <code>R_KNOWN</code> changes between the setups: 10000 for A, 5000 for B and 20000
+              for C. The program is uploaded again after each change, and the results appear in the
+              Arduino IDE's Serial Monitor at 9600 baud.
+            </p>
           </section>
 
           <section id="implementation">
             <h2>Implementation</h2>
-            <p class="todo">To be written after the build: how the Nano and the circuit were placed on the breadboard, how the resistors were rearranged for setups B and C, and how the program was uploaded. Add photos of the circuit and of the two resistors in parallel.</p>
+            <p>
+              The Nano sits across the middle gap of the breadboard, so each of its pins has its own
+              column. The 5V pin feeds the known resistance, the resistance leads to node X, and the LED
+              connects node X to GND. Analog input A0 is wired to node X, and A1 to the Nano's own 3V3
+              pin as the reference. The USB cable is unplugged before every change to the wiring.
+            </p>
+
+            <h3>Setup A: one 10 kΩ resistor</h3>
+            <ol>
+              <li>Place the Nano, the resistor, the LED and the four wires.</li>
+              <li>Set <code>R_KNOWN = 10000.0</code> and upload the program.</li>
+              <li>Open the Serial Monitor and copy the readings.</li>
+            </ol>
+            <div class="photo-pair">
+              <figure class="photo">
+                <img src="../assets/led-project/setup-a-off.jpg" width="1000" height="750" loading="lazy"
+                     alt="Setup A without power: the Nano on a yellow breadboard, one resistor next to its pins, the LED at the right edge and red wires below.">
+                <figcaption>Setup A, USB unplugged.</figcaption>
+              </figure>
+              <figure class="photo">
+                <img src="../assets/led-project/setup-a-on.jpg" width="1000" height="750" loading="lazy"
+                     alt="Setup A powered over USB: the red LED is lit and the Nano's power light glows green.">
+                <figcaption>Setup A, powered: the LED glows.</figcaption>
+              </figure>
+            </div>
+            <figure class="photo">
+              <img src="../assets/led-project/wiring-setup-a.png" width="1100" height="898" loading="lazy"
+                   alt="Wiring drawing of setup A: the Nano's 5V pin goes to a 10 kilohm resistor, the resistor to node X, node X through the LED to GND. A0 connects to node X and A1 to the 3V3 pin.">
+              <figcaption>Wiring plan for setup A (drawing). My real board uses other holes, but the connections are the same.</figcaption>
+            </figure>
+
+            <h3>Setup B: two 10 kΩ resistors in parallel (5 kΩ)</h3>
+            <ol>
+              <li>Unplug the USB cable.</li>
+              <li>Add the second resistor next to the first, between the same two columns: the 5V column and node X.</li>
+              <li>Set <code>R_KNOWN = 5000.0</code>, upload again and copy the readings.</li>
+            </ol>
+            <div class="photo-pair">
+              <figure class="photo">
+                <img src="../assets/led-project/setup-b-off.jpg" width="750" height="1000" loading="lazy"
+                     alt="Setup B without power: two resistors stand side by side between the same two breadboard columns.">
+                <figcaption>Setup B, USB unplugged: the two resistors side by side.</figcaption>
+              </figure>
+              <figure class="photo">
+                <img src="../assets/led-project/setup-b-on.jpg" width="750" height="1000" loading="lazy"
+                     alt="Setup B powered over USB: the LED is lit.">
+                <figcaption>Setup B, powered.</figcaption>
+              </figure>
+            </div>
+
+            <h3>Setup C: two 10 kΩ resistors in series (20 kΩ)</h3>
+            <ol>
+              <li>Unplug the USB cable.</li>
+              <li>Build a chain: 5V column → first 10 kΩ → empty column → second 10 kΩ → node X. Only the first resistor may touch the 5V column.</li>
+              <li>Set <code>R_KNOWN = 20000.0</code>, upload again and copy the readings.</li>
+            </ol>
+            <div class="photo-pair">
+              <figure class="photo">
+                <img src="../assets/led-project/setup-c-off.jpg" width="1000" height="750" loading="lazy"
+                     alt="Setup C without power: a red wire arcs over the Nano to the upper half of the breadboard, where the first resistor starts the chain.">
+                <figcaption>Setup C, USB unplugged.</figcaption>
+              </figure>
+              <figure class="photo">
+                <img src="../assets/led-project/setup-c-on.jpg" width="1000" height="750" loading="lazy"
+                     alt="Setup C powered over USB: the LED is lit.">
+                <figcaption>Setup C, powered.</figcaption>
+              </figure>
+            </div>
+            <figure class="photo">
+              <img src="../assets/led-project/wiring-setup-c.png" width="1100" height="955" loading="lazy"
+                   alt="Wiring drawing of setup C: the 5V wire goes to the top half of the breadboard, the first resistor crosses the middle gap, and the second resistor leads to node X.">
+              <figcaption>Wiring plan for setup C (drawing). The column between the two resistors connects nothing else.</figcaption>
+            </figure>
           </section>
 
           <section id="results">
             <h2>Results</h2>
+            <p>
+              Each table compares the prediction with the average of the valid readings from the Serial
+              Monitor. The current is checked by hand with Ohm's law, and the difference from the
+              prediction is given in percent.
+            </p>
+
+            <h3>Setup A: 10 kΩ (average of 16 readings)</h3>
             <div class="table-scroll">
               <table class="data-table">
-                <thead>
-                  <tr><th>Setup</th><th>R</th><th>Predicted I</th><th>Measured I</th><th>Measured U<sub>LED</sub></th></tr>
-                </thead>
+                <thead><tr><th>Quantity</th><th>Predicted</th><th>Measured</th></tr></thead>
                 <tbody>
-                  <tr><td>A</td><td>10 kΩ</td><td>0.30 mA</td><td>n/a</td><td>n/a</td></tr>
-                  <tr><td>B</td><td>5 kΩ</td><td>0.60 mA</td><td>n/a</td><td>n/a</td></tr>
-                  <tr><td>C</td><td>20 kΩ</td><td>0.15 mA</td><td>n/a</td><td>n/a</td></tr>
+                  <tr><td>U<sub>B</sub> (Vcc)</td><td>5.0 V</td><td>4.813 V</td></tr>
+                  <tr><td>U<sub>LED</sub></td><td>2.0 V</td><td>1.953 V</td></tr>
+                  <tr><td>U<sub>R</sub></td><td>3.0 V</td><td>2.859 V</td></tr>
+                  <tr><td>I</td><td>0.300 mA</td><td>0.286 mA</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="todo">Fill in the measured values (the average of 10 readings per setup) and a screenshot of the Serial Monitor. Then answer: did halving R double the current? Explain any differences from the prediction: the real supply voltage, the LED's real voltage, the ±5 % resistor tolerance, and the measuring steps of about 5 mV.</p>
+            <div class="calc">
+              <p>I = U<sub>R</sub> / R = 2.859 V / 10 000 Ω</p>
+              <p class="result">I = 0.000286 A = 0.286 mA</p>
+              <p>(0.286 mA − 0.300 mA) / 0.300 mA · 100 %</p>
+              <p class="result">Difference = −4.7 %</p>
+            </div>
+            <p>A short excerpt of the Serial Monitor output (Vcc, U<sub>LED</sub>, U<sub>R</sub> in volts, I in mA):</p>
+<pre class="code-block"><code>4.810	1.952	2.858	0.286
+4.808	1.952	2.856	0.286
+4.811	1.953	2.858	0.286
+4.815	1.958	2.857	0.286</code></pre>
+
+            <h3>Setup B: 5 kΩ (average of 10 readings)</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Quantity</th><th>Predicted</th><th>Measured</th></tr></thead>
+                <tbody>
+                  <tr><td>U<sub>B</sub> (Vcc)</td><td>5.0 V</td><td>4.809 V</td></tr>
+                  <tr><td>U<sub>LED</sub></td><td>2.0 V</td><td>2.164 V</td></tr>
+                  <tr><td>U<sub>R</sub></td><td>3.0 V</td><td>2.645 V</td></tr>
+                  <tr><td>I</td><td>0.600 mA</td><td>0.529 mA</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="calc">
+              <p>I = U<sub>R</sub> / R = 2.645 V / 5 000 Ω</p>
+              <p class="result">I = 0.000529 A = 0.529 mA</p>
+              <p>(0.529 mA − 0.600 mA) / 0.600 mA · 100 %</p>
+              <p class="result">Difference = −11.8 %</p>
+              <p class="step">Two further lines were left out: their values jumped because a contact was lost while the board was moved.</p>
+            </div>
+
+            <h3>Setup C: 20 kΩ (average of 8 readings)</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Quantity</th><th>Predicted</th><th>Measured</th></tr></thead>
+                <tbody>
+                  <tr><td>U<sub>B</sub> (Vcc)</td><td>5.0 V</td><td>4.812 V</td></tr>
+                  <tr><td>U<sub>LED</sub></td><td>2.0 V</td><td>1.825 V</td></tr>
+                  <tr><td>U<sub>R</sub></td><td>3.0 V</td><td>2.988 V</td></tr>
+                  <tr><td>I</td><td>0.150 mA</td><td>0.149 mA</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="calc">
+              <p>I = U<sub>R</sub> / R = 2.988 V / 20 000 Ω</p>
+              <p class="result">I = 0.000149 A = 0.149 mA</p>
+              <p>(0.149 mA − 0.150 mA) / 0.150 mA · 100 %</p>
+              <p class="result">Difference = −0.7 %</p>
+            </div>
+
+            <h3>Comparison of the three setups</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Setup</th><th>R</th><th>Predicted I</th><th>Measured I</th><th>Measured U<sub>LED</sub></th><th>Difference</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>C</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>1.825 V</td><td>−0.7 %</td></tr>
+                  <tr><td>A</td><td>10 kΩ</td><td>0.300 mA</td><td>0.286 mA</td><td>1.953 V</td><td>−4.7 %</td></tr>
+                  <tr><td>B</td><td>5 kΩ</td><td>0.600 mA</td><td>0.529 mA</td><td>2.164 V</td><td>−11.8 %</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Did halving the resistance double the current?</h3>
+            <div class="calc">
+              <p>I<sub>A</sub> / I<sub>C</sub> = 0.286 mA / 0.149 mA</p>
+              <p class="result">≈ 1.92  (20 kΩ → 10 kΩ)</p>
+              <p>I<sub>B</sub> / I<sub>A</sub> = 0.529 mA / 0.286 mA</p>
+              <p class="result">≈ 1.85  (10 kΩ → 5 kΩ)</p>
+            </div>
+            <p>
+              Almost, but not quite. Each halving raised the current by a factor a little below 2, and
+              the gap grew as the current increased.
+            </p>
+
+            <h3>Why the measurements differ from the prediction</h3>
+            <ul>
+              <li>
+                <strong>Supply voltage.</strong> USB delivered about 4.81 V instead of the assumed
+                5.0 V, which leaves less voltage for the resistor in every setup.
+              </li>
+              <li>
+                <strong>LED voltage.</strong> The prediction assumed a constant 2.0 V. In reality the
+                LED voltage rose with the current, from 1.825 V to 2.164 V. Treating this rise like a
+                resistance gives:
+              </li>
+            </ul>
+            <div class="calc">
+              <p>ΔU / ΔI = (2.164 V − 1.825 V) / (0.529 mA − 0.149 mA)</p>
+              <p>ΔU / ΔI = 0.339 V / 0.000380 A</p>
+              <p class="result">ΔU / ΔI ≈ 890 Ω</p>
+              <p class="step">This behaves like an extra resistance of about 890 Ω inside the LED, most likely its built-in resistor together with the LED itself.</p>
+            </div>
+            <ul>
+              <li>
+                <strong>Low current, small error.</strong> At 0.15 mA the extra voltage is small, so
+                the simple model fits well. At 0.53 mA it is larger, so the difference grows from C to
+                A to B. In setup C the lower supply voltage and the lower LED voltage also nearly cancel
+                out, which partly explains the very small −0.7 %.
+              </li>
+              <li>
+                <strong>Limits of the method.</strong> The current is calculated from the nominal
+                resistance, not measured directly, so the ±5 % resistor tolerance carries straight into
+                the result. The reference also assumes the 3V3 pin delivers exactly 3.3 V.
+              </li>
+            </ul>
           </section>
 
           <section id="problems">
             <h2>Problems and solutions</h2>
-            <p class="todo">To be written after the build: what did not work at first, and how you found and fixed it.</p>
+            <h3>The program would not upload</h3>
+            <p>
+              The first upload failed with the error <code>not in sync: resp=0x00</code>. The
+              bootloader is a small program on the Nano that receives the sketch over USB, and older
+              versions communicate at a different speed. Selecting
+              <strong>Processor → ATmega328P (Old Bootloader)</strong> in the Arduino IDE made the
+              communication work, and the sketch uploaded. Later, an upload failed with "access
+              denied" on the COM port, because the Serial Monitor still had the port open. Closing it
+              solved the problem.
+            </p>
+            <h3>No current in setup A at first</h3>
+            <p>
+              The first readings showed U<sub>LED</sub> equal to Vcc and a current of 0 mA. If no
+              current flows, the resistor drops no voltage, so node X sits at the full supply voltage.
+              The most likely cause was a bad contact in the path through the LED. After the
+              connections were checked, the readings became steady.
+            </p>
+            <h3>An impossible 8 V in setup B</h3>
+            <p>
+              After the second resistor was added, the Nano reported a supply voltage of about 8 V,
+              which USB cannot deliver. A wire was loose: the program calculates Vcc from the reading
+              at A1, so when A1 was no longer connected to the 3V3 pin, every calculated value was
+              wrong. After the wire was fixed, Vcc was back at 4.81 V.
+            </p>
+            <h3>Wiring the series circuit in setup C</h3>
+            <p>
+              This was the most difficult step. The first readings matched setup A exactly, which
+              showed that the current was still passing through only one resistor: the 5 V connection
+              bypassed the second one. The solution was to build a real chain, in which only the first
+              resistor touches the 5V column and the column between the two resistors connects nothing
+              else. I solved this with the help of tutorials and by asking Claude.
+            </p>
           </section>
 
           <section id="learned">
             <h2>What I learned</h2>
-            <p class="todo">To be written after the build, in your own words.</p>
+            <ol>
+              <li>Less resistance means more current, as Ohm's law predicts, but halving the resistance does not quite double the current.</li>
+              <li>The voltage across an LED is not constant: it rises with the current.</li>
+              <li>The simple model, with a fixed LED voltage, works best at low currents. That is why the difference grows from setup C to A to B.</li>
+              <li>I learned basic circuit design and how to apply my knowledge to solve real problems.</li>
+            </ol>
+          </section>
+
+          <section id="conclusion">
+            <h2>Conclusion</h2>
+            <p>
+              The Arduino Nano worked as a voltmeter and gave steady, repeatable readings, so the
+              project was possible without a multimeter. The measurements support the hypothesis in its
+              direction: a smaller resistance gave a larger current. They do not support it exactly,
+              because the LED is not a fixed 2.0 V drop and the USB supply was 4.81 V, not 5.0 V. The
+              best match was in setup C with −0.7 %, and the largest deviation in setup B with −11.8 %.
+            </p>
+            <p>
+              Just as valuable were the problems: an upload error, a bad contact, a loose reference wire
+              and a bypassed resistor. Each one showed up as an unusual value in the data, and each was
+              found by asking what that value meant.
+            </p>
           </section>
 
           <section id="improvements">
             <h2>Possible improvements</h2>
             <ul>
-              <li>Use the three measurements to estimate the value of the LED's hidden built-in resistor.</li>
-              <li>Plot the measured current against 1/R to check that the points lie on a straight line.</li>
-              <li>Compare the Arduino readings with a multimeter, once one is available.</li>
+              <li>Measure more resistance values to describe how the LED voltage depends on the current.</li>
+              <li>Plot the measured current against 1/R to check how close the points come to a straight line.</li>
+              <li>Compare the Arduino readings with a multimeter, once one is available, including the real values of the two resistors.</li>
               <li>Repeat the measurements with LEDs of different colours and compare their voltages.</li>
             </ul>
+          </section>
+
+          <section id="notebook">
+            <h2>Lab notebook</h2>
+            <p>My handwritten notes from the build, which this page is based on. Select a page to open it at full size.</p>
+            <div class="photo-grid">
+              <figure class="photo">
+                <a href="../assets/led-project/notes-1.jpg"><img src="../assets/led-project/notes-1.jpg" width="750" height="1000" loading="lazy"
+                     alt="Notebook page: parts list, setup A results table and comments on the upload problem."></a>
+                <figcaption>Preparation and setup A.</figcaption>
+              </figure>
+              <figure class="photo">
+                <a href="../assets/led-project/notes-2.jpg"><img src="../assets/led-project/notes-2.jpg" width="750" height="1000" loading="lazy"
+                     alt="Notebook page: setup B steps, results table, current check and comments."></a>
+                <figcaption>Setup B.</figcaption>
+              </figure>
+              <figure class="photo">
+                <a href="../assets/led-project/notes-3.jpg"><img src="../assets/led-project/notes-3.jpg" width="750" height="1000" loading="lazy"
+                     alt="Notebook page: setup C steps, results, comment and the list of what I learned."></a>
+                <figcaption>Setup C and what I learned.</figcaption>
+              </figure>
+            </div>
           </section>
 
           <section id="links">

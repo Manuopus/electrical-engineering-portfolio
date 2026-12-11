@@ -70,8 +70,8 @@ const PORTFOLIO = {
       number: "02",
       title: "Measuring LED current with an Arduino Nano",
       category: "Electronics",
-      status: "planned",
-      summary: "Predict the LED current at 5, 10 and 20 kΩ, then measure it with the Nano as a voltmeter to test Ohm's law.",
+      status: "completed",
+      summary: "Predicted the LED current at 5, 10 and 20 kΩ and measured it with the Nano as a voltmeter: 0.529, 0.286 and 0.149 mA, within 12 % of the prediction.",
       tools: ["Arduino Nano", "Breadboard", "C++", "Ohm's law"],
       page: "projects/led-resistor.html",
       code: ""
@@ -127,6 +127,11 @@ const PORTFOLIO = {
   /* ---------- PROGRESS LOG ----------
      Newest entry first. Dates as YYYY-MM-DD. */
   log: [
+    {
+      date: "2026-12-11",
+      title: "Completed Project 02: LED current measurement",
+      text: "Built three setups on a breadboard, measured the LED current with an Arduino Nano as a voltmeter and documented the results, photos and problems."
+    },
     {
       date: "2026-11-11",
       title: "Built the first version of this portfolio",

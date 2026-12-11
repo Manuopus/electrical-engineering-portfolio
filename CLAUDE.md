@@ -46,7 +46,7 @@ Content rules in `js/data.js`:
 | # | Project | Status |
 | --- | --- | --- |
 | 01 | This website | In progress |
-| 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Planned: theory, calculation and code done; build, results and write-up to do |
+| 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Completed: three setups measured, photos in `assets/led-project/` |
 | 03 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
 | 04 | Chess analysis engine (`projects/chess-analysis/`) | Completed: Phases 1–7; summary PDF on the page (`chess-project-summary.pdf`) |
 

@@ -962,6 +962,54 @@ code,
   margin: 20px 0;
 }
 
+/* photos on a project page */
+.photo {
+  margin: 20px 0;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.photo figcaption {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.photo-pair,
+.photo-grid {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0;
+  align-items: start;
+}
+
+.photo-pair {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.photo-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.photo-pair .photo,
+.photo-grid .photo {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .photo-pair,
+  .photo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- 9. Footer ---------- */
 .site-footer {
   border-top: 1px solid var(--line);
