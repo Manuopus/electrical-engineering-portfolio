@@ -99,7 +99,8 @@ const PORTFOLIO = {
   ],
 
   /* ---------- ENGINEERING KNOWLEDGE ----------
-     Short study notes. "page" can link to a longer explanation later. */
+     Short study notes from the projects. "page" links to where I used the idea;
+     "formula" can also be a short line of code. */
   knowledge: [
     {
       area: "Circuit theory",
@@ -113,14 +114,98 @@ const PORTFOLIO = {
       title: "Electrical power",
       summary: "How much energy per second a component converts, usually into heat or light.",
       formula: "P = U · I = I² · R",
-      page: ""
+      page: "projects/led-resistor.html#design"
     },
     {
       area: "Circuit theory",
       title: "Series and parallel resistors",
       summary: "Series resistances add up; in parallel the reciprocals add up.",
       formula: "R = R₁ + R₂   |   1/R = 1/R₁ + 1/R₂",
-      page: ""
+      page: "projects/led-resistor.html#theory"
+    },
+    {
+      area: "Circuit theory",
+      title: "Kirchhoff's voltage law",
+      summary: "In a series loop, the parts share the supply voltage. If I know the LED's share, the rest is across the resistor.",
+      formula: "U_B = U_LED + U_R",
+      page: "projects/led-resistor.html#theory"
+    },
+    {
+      area: "Circuit theory",
+      title: "LED voltage is not constant",
+      summary: "I assumed 2.0 V across the LED. Measured, it rose from 1.825 V at 0.149 mA to 2.164 V at 0.529 mA.",
+      formula: "ΔU / ΔI = 0.339 V / 0.380 mA ≈ 890 Ω",
+      page: "projects/led-resistor.html#results"
+    },
+    {
+      area: "Measurement",
+      title: "Comparing prediction and result",
+      summary: "The percentage difference shows how well a model fits. In setup A, the current was 4.7 % lower than predicted.",
+      formula: "(0.286 − 0.300) / 0.300 · 100 % = −4.7 %",
+      page: "projects/led-resistor.html#results"
+    },
+    {
+      area: "Microcontrollers",
+      title: "Analog-to-digital conversion",
+      summary: "The Arduino Nano turns a voltage into a number N from 0 to 1023. One step is about 4.7 mV at a 4.81 V supply.",
+      formula: "U = N / 1023 · U_B",
+      page: "projects/led-resistor.html#theory"
+    },
+    {
+      area: "Microcontrollers",
+      title: "Measuring with a reference",
+      summary: "USB does not deliver exactly 5 V, so the Nano reads its 3.3 V pin and works out the real supply voltage from it.",
+      formula: "U_B = 3.3 V · 1023 / N_3V3",
+      page: "projects/led-resistor.html#theory"
+    },
+    {
+      area: "Programming · C++",
+      title: "Averaging noisy readings",
+      summary: "Single sensor readings jump a little. A loop adds up 20 of them, and their average is steadier.",
+      formula: "average = sum / 20",
+      page: "projects/led-resistor.html#program"
+    },
+    {
+      area: "Programming · JavaScript",
+      title: "Loading data from an API",
+      summary: "The chess app requests public games from Chess.com. The answer takes time, so the code waits for it without blocking the page.",
+      formula: "const response = await fetch(url)",
+      page: "projects/chess-analysis/index.html#architecture"
+    },
+    {
+      area: "Programming · JavaScript",
+      title: "Web Workers",
+      summary: "Heavy calculations run in a separate thread. Stockfish can think while the board still reacts to clicks.",
+      formula: "worker.postMessage(command)",
+      page: "projects/chess-analysis/index.html#architecture"
+    },
+    {
+      area: "Programming · JavaScript",
+      title: "Pure functions and tests",
+      summary: "A pure function depends only on its inputs, so it can be tested without the page. 56 tests check the chess app's rules.",
+      formula: "same input → same output",
+      page: "projects/chess-analysis/index.html#judging"
+    },
+    {
+      area: "Programming · Web",
+      title: "Browser cache and versions",
+      summary: "Browsers keep old copies of files. A version number in the address makes them load all new files together after an update.",
+      formula: "chess.css?v=7 → chess.css?v=8",
+      page: "projects/chess-analysis/index.html#performance"
+    },
+    {
+      area: "Mathematics",
+      title: "Logistic curve",
+      summary: "Turns a chess evaluation (cp, hundredths of a pawn) into a winning chance from 0 to 100 %. One pawn ahead gives 59.1 %.",
+      formula: "W = 100 % / (1 + e^(−0.00368208 · cp))",
+      page: "projects/chess-analysis/index.html#judging"
+    },
+    {
+      area: "Mathematics",
+      title: "Harmonic mean",
+      summary: "Low values pull it down more than a normal average, so one blunder stays visible. For 100 and 50, the normal average is 75.",
+      formula: "H = 2 / (1/100 + 1/50) ≈ 66.7",
+      page: "projects/chess-analysis/index.html#judging"
     }
   ],
 
