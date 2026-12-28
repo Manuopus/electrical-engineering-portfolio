@@ -78,12 +78,12 @@ const PORTFOLIO = {
     },
     {
       number: "03",
-      title: "Voltage divider in a circuit simulator",
-      category: "Simulation",
-      status: "planned",
-      summary: "Model a two-resistor divider in Falstad, predict the output voltage by hand and compare it with the simulation.",
-      tools: ["Falstad", "Kirchhoff's laws"],
-      page: "",
+      title: "DC load characterization and LED current measurement",
+      category: "Electronics",
+      status: "in-progress",
+      summary: "How resistances from 10 to 40 kΩ change the current, voltage, power and energy in an LED circuit, and how accurately a Nano can measure it. Theory done, measurements pending.",
+      tools: ["Arduino Nano", "Breadboard", "Ohm's law", "Python"],
+      page: "projects/dc-load-characterization/index.html",
       code: ""
     },
     {
@@ -94,6 +94,16 @@ const PORTFOLIO = {
       summary: "A Chess.com game review tool that runs in the browser: Stockfish evaluates every move, my own tested rules judge them, and saved games build up statistics.",
       tools: ["JavaScript", "Web Workers", "Stockfish", "chess.js", "Chess.com API"],
       page: "projects/chess-analysis/index.html",
+      code: ""
+    },
+    {
+      number: "06",
+      title: "Voltage divider in a circuit simulator",
+      category: "Simulation",
+      status: "planned",
+      summary: "Model a two-resistor divider in Falstad, predict the output voltage by hand and compare it with the simulation.",
+      tools: ["Falstad", "Kirchhoff's laws"],
+      page: "",
       code: ""
     }
   ],

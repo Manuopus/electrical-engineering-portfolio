@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DC load characterization with an Arduino Nano · Emmanuel Omoregbe</title>
+  <meta name="description" content="Project 03 (in progress): how the series resistance changes current, voltage, power and energy in a DC LED circuit, and how accurately an Arduino Nano can measure it.">
+  <meta name="theme-color" content="#0a1220">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- "../../" because this page is two folders deeper than index.html -->
+  <link rel="stylesheet" href="../../css/style.css">
+  <script src="../../js/main.js" defer></script>
+  <!-- Christmas decoration: only shows 1 Dec – 6 Jan; delete these two lines to remove it -->
+  <link rel="stylesheet" href="../../css/christmas.css">
+  <script src="../../js/christmas.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../index.html" aria-label="Emmanuel Omoregbe, home">
+        <span class="brand-mark" aria-hidden="true">EO</span>
+        <span class="brand-name">Emmanuel Omoregbe</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle-bars" aria-hidden="true"></span>
+        <span class="visually-hidden">Open menu</span>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#skills">Skills</a>
+        <a href="../../index.html#projects">Projects</a>
+        <a href="../../index.html#knowledge">Knowledge</a>
+        <a href="../../index.html#log">Log</a>
+        <a href="../../index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="project-page">
+    <div class="wrap">
+      <a class="back-link" href="../../index.html#projects">← Back to all projects</a>
+
+      <header class="project-header">
+        <div class="card-meta">
+          <span>Project 03 · Electronics</span>
+          <span class="status status-in-progress">In progress</span>
+        </div>
+        <h1>DC load characterization and LED current measurement with an Arduino Nano</h1>
+        <p class="lead">
+          Change the resistance in an LED circuit, predict the current, power and energy, and find out
+          how closely an Arduino Nano can measure them. The theory is done; the measurements are pending.
+        </p>
+      </header>
+
+      <div class="project-layout">
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            <li><a href="#overview">Project overview</a></li>
+            <li><a href="#problem">Engineering problem</a></li>
+            <li><a href="#objectives">Project objectives</a></li>
+            <li><a href="#components">Hardware and software</a></li>
+            <li><a href="#circuit">Circuit architecture</a></li>
+            <li><a href="#theory">Theoretical background</a></li>
+            <li><a href="#calculations">Mathematical calculations</a></li>
+            <li><a href="#program">Arduino program and review</a></li>
+            <li><a href="#method">Experimental methodology</a></li>
+            <li><a href="#results">Experimental measurements</a></li>
+            <li><a href="#comparison">Theory compared with measurement</a></li>
+            <li><a href="#uncertainty">Measurement uncertainty</a></li>
+            <li><a href="#discussion">Results and discussion</a></li>
+            <li><a href="#limitations">Engineering limitations</a></li>
+            <li><a href="#improvements">Future improvements</a></li>
+            <li><a href="#links">Links</a></li>
+          </ol>
+        </nav>
+
+        <article class="doc">
+          <section id="overview">
+            <h2>Project overview</h2>
+          <p>
+            A resistor in series with an LED controls how much current flows. This project changes that
+            resistance in steps from 10 kΩ to 40 kΩ and follows what happens to the current, the voltages,
+            the power and the energy. It builds on my earlier project,
+            <a href="../led-resistor.html">Measuring LED current with an Arduino Nano</a>.
+          </p>
+          <p>The second question is about the instrument: how far can I trust an Arduino as a measuring device?</p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Detail</th><th scope="col">Value</th></tr></thead>
+          <tbody>
+          <tr><td>Discipline</td><td>Electrical engineering, electronics, embedded systems</td></tr>
+          <tr><td>Difficulty</td><td>Beginner</td></tr>
+          <tr><td>Period</td><td>Started 28 December 2026, ongoing</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <h3>Where the project stands</h3>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Part</th><th scope="col">State</th></tr></thead>
+          <tbody>
+          <tr><td>Theoretical calculations</td><td><span class="status status-completed">Completed</span></td></tr>
+          <tr><td>Circuit plan, based on Project 02</td><td><span class="status status-completed">Completed</span></td></tr>
+          <tr><td>Review of the Arduino program</td><td><span class="status status-completed">Completed</span></td></tr>
+          <tr><td>Improved program: written, test on the circuit pending</td><td><span class="status status-in-progress">In progress</span></td></tr>
+          <tr><td>Python calculator and graphs</td><td><span class="status status-planned">Planned</span></td></tr>
+          <tr><td>Measurements for setups A to D</td><td><span class="status status-planned">Planned</span></td></tr>
+          <tr><td>Comparison, error analysis and conclusion</td><td><span class="status status-planned">Planned</span></td></tr>
+          </tbody>
+          </table>
+          </div>
+          </section>
+
+          <section id="problem">
+            <h2>Engineering problem</h2>
+          <p>How does changing the resistance in a DC LED circuit affect:</p>
+          <ul>
+            <li>the current,</li>
+            <li>the voltage across the LED,</li>
+            <li>the voltage across the resistor,</li>
+            <li>the electrical power,</li>
+            <li>the energy used over time?</li>
+          </ul>
+          <h3>Hypothesis</h3>
+          <p><strong>“Halving resistance must increase current.”</strong></p>
+          <p>
+            My reasoning: Ohm's law says that current equals voltage divided by resistance. Resistance is in the
+            denominator, so at a constant voltage, a larger resistance gives a smaller current. This is an
+            inverse proportional relationship.
+          </p>
+          <p>
+            The open question is the size of the change. Current only doubles exactly if the voltage across the
+            resistor stays the same, and an LED does not guarantee that. In Project 02, going from 20 kΩ to 10 kΩ
+            raised the current by a factor of 1.92, not 2.
+          </p>
+          </section>
+
+          <section id="objectives">
+            <h2>Project objectives</h2>
+          <p>The finished project should show that I can:</p>
+          <ol>
+            <li>apply Ohm's law and Kirchhoff's voltage law to a real circuit,</li>
+            <li>calculate electrical power and energy,</li>
+            <li>explain why an LED's forward voltage is not constant,</li>
+            <li>measure voltages with the Arduino's analog-to-digital converter (ADC),</li>
+            <li>investigate resistance and current in an experiment,</li>
+            <li>compare theory with measurement,</li>
+            <li>estimate measurement uncertainty and explain errors,</li>
+            <li>plot scientific data with Python.</li>
+          </ol>
+          </section>
+
+          <section id="components">
+            <h2>Hardware and software</h2>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Part</th><th scope="col">Value</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+          <tr><td>Arduino Nano and USB cable</td><td>USB powered, 5 V</td><td>Power source and voltmeter</td></tr>
+          <tr><td>LED</td><td>Red, with built-in series resistor (from Project 02)</td><td>The load being investigated</td></tr>
+          <tr><td>2 resistors</td><td>10 kΩ each, ±5 % (gold band)</td><td>Setups A and C</td></tr>
+          <tr><td>2 resistors</td><td>20 kΩ each, tolerance to be read from the band</td><td>Setups B and D</td></tr>
+          <tr><td>Breadboard and jumper wires</td><td></td><td>Build without soldering</td></tr>
+          <tr><td>Arduino IDE</td><td></td><td>Upload the program, read the Serial Monitor</td></tr>
+          <tr><td>Python 3</td><td></td><td>Calculator and graphs (planned)</td></tr>
+          <tr><td>VS Code and GitHub</td><td></td><td>Write and publish the project</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <p>
+            I don't own a multimeter. Every voltage is measured by the Arduino itself, which is why the
+            <a href="#uncertainty">uncertainty</a> section matters.
+          </p>
+          </section>
+
+          <section id="circuit">
+            <h2>Circuit architecture</h2>
+          <p>
+            All parts sit in one series loop: 5 V → known resistance R → node X → LED → GND. The Nano reads the
+            voltage at node X on pin A0. A second wire connects A1 to the Nano's own 3.3 V pin, which serves as
+            the reference for working out the real supply voltage.
+          </p>
+          <figure class="schematic">
+            <div class="schematic-bar" aria-hidden="true"><span>dc-load.sch</span><span>measurement circuit</span></div>
+            <svg viewBox="0 0 360 285" role="img" aria-label="Circuit diagram: the Nano's 5 volt pin feeds the known resistance R. R leads to node X, which connects to pin A0 and through the LED with its built-in resistor to GND. Pin A1 is connected to the 3.3 volt pin.">
+              <path class="wire" d="M110 60 L300 60 L300 190 L110 190"/>
+              <path class="wire" d="M110 110 L250 110 L250 60"/>
+              <path class="wire" d="M110 225 L144 225 L144 250 L110 250"/>
+              <rect class="part" x="20" y="34" width="90" height="234" rx="4"/>
+              <text class="label" x="32" y="154">Nano</text>
+              <text class="value" x="102" y="65" text-anchor="end">5V</text>
+              <text class="value accent" x="102" y="115" text-anchor="end">A0</text>
+              <text class="value" x="102" y="195" text-anchor="end">GND</text>
+              <text class="value" x="102" y="230" text-anchor="end">3V3</text>
+              <text class="value accent" x="102" y="255" text-anchor="end">A1</text>
+              <rect class="gap" x="140" y="48" width="80" height="24"/>
+              <path class="part" transform="translate(140 60)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/>
+              <text class="value" x="180" y="38" text-anchor="middle">R</text>
+              <circle class="node" cx="250" cy="60" r="4"/>
+              <text class="value accent" x="250" y="44" text-anchor="middle">X</text>
+              <rect class="module" x="274" y="78" width="52" height="92" rx="4"/>
+              <rect class="gap" x="290" y="84" width="20" height="30"/>
+              <path class="part" d="M300 84 L300 87 L293 90 L307 96 L293 102 L307 108 L300 111 L300 114"/>
+              <rect class="gap" x="282" y="118" width="36" height="40"/>
+              <path class="part led" d="M286 122 L314 122 L300 146 Z"/>
+              <line class="part" x1="286" y1="148" x2="314" y2="148"/>
+              <line class="part" x1="300" y1="114" x2="300" y2="122"/>
+              <line class="part" x1="300" y1="148" x2="300" y2="158"/>
+              <text class="value" x="300" y="212" text-anchor="middle">LED + R_int</text>
+              <text class="value" x="156" y="242">reference</text>
+            </svg>
+          </figure>
+          <h3>The four resistor setups</h3>
+          <p>Only the block R changes. Two 10 kΩ and two 20 kΩ resistors give these four setups:</p>
+          <figure class="schematic">
+            <div class="schematic-bar" aria-hidden="true"><span>setups A–D</span><span>resistance R</span></div>
+            <svg viewBox="0 0 360 265" role="img" aria-label="Four resistor setups between 5 volts and node X. A: one 10 kilohm resistor. B: one 20 kilohm resistor. C: two 10 kilohm resistors in series, 20 kilohms in total. D: two 20 kilohm resistors in series, 40 kilohms in total.">
+              <text class="value" x="44" y="22" text-anchor="middle">5V</text><text class="value" x="286" y="22" text-anchor="middle">X</text><text class="value" x="304" y="22">total</text>
+              <text class="label" x="14" y="67">A</text><path class="wire" d="M44 62 L286 62"/><circle class="node" cx="44" cy="62" r="3"/><circle class="node" cx="286" cy="62" r="3"/><rect class="gap" x="125" y="50" width="80" height="24"/><path class="part" transform="translate(125 62)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="165" y="45" text-anchor="middle">10 kΩ</text><text class="value accent" x="304" y="67">10 kΩ</text>
+              <text class="label" x="14" y="125">B</text><path class="wire" d="M44 120 L286 120"/><circle class="node" cx="44" cy="120" r="3"/><circle class="node" cx="286" cy="120" r="3"/><rect class="gap" x="125" y="108" width="80" height="24"/><path class="part" transform="translate(125 120)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="165" y="103" text-anchor="middle">20 kΩ</text><text class="value accent" x="304" y="125">20 kΩ</text>
+              <text class="label" x="14" y="183">C</text><path class="wire" d="M44 178 L286 178"/><circle class="node" cx="44" cy="178" r="3"/><circle class="node" cx="286" cy="178" r="3"/><rect class="gap" x="70" y="166" width="80" height="24"/><path class="part" transform="translate(70 178)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="110" y="161" text-anchor="middle">10 kΩ</text><rect class="gap" x="180" y="166" width="80" height="24"/><path class="part" transform="translate(180 178)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="220" y="161" text-anchor="middle">10 kΩ</text><text class="value accent" x="304" y="183">20 kΩ</text>
+              <text class="label" x="14" y="241">D</text><path class="wire" d="M44 236 L286 236"/><circle class="node" cx="44" cy="236" r="3"/><circle class="node" cx="286" cy="236" r="3"/><rect class="gap" x="70" y="224" width="80" height="24"/><path class="part" transform="translate(70 236)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="110" y="219" text-anchor="middle">20 kΩ</text><rect class="gap" x="180" y="224" width="80" height="24"/><path class="part" transform="translate(180 236)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="220" y="219" text-anchor="middle">20 kΩ</text><text class="value accent" x="304" y="241">40 kΩ</text>
+            </svg>
+          </figure>
+          <p>
+            B and C have the same nominal resistance but are built differently. Whether they also behave the same
+            on the breadboard is something I have to measure, not assume.
+          </p>
+          </section>
+
+          <section id="theory">
+            <h2>Theoretical background</h2>
+          <h3>Ohm's law and Kirchhoff's voltage law</h3>
+          <p>In a series loop, the LED and the resistor share the supply voltage, and the same current flows through both:</p>
+          <div class="calc">
+            <p>U<sub>B</sub> = U<sub>R</sub> + U<sub>LED</sub></p>
+            <p>I = U<sub>R</sub> / R</p>
+            <p class="result">I = (U<sub>B</sub> − U<sub>LED</sub>) / R</p>
+          </div>
+          <h3>Why the current may not exactly double</h3>
+          <p>
+            If U<sub>B</sub> − U<sub>LED</sub> were constant, halving R would double I. But an LED is a <strong>nonlinear</strong>
+            component: its voltage rises when more current flows. With a smaller R, the LED takes a little more of
+            the supply voltage and leaves a little less for the resistor. The current still rises, but by less
+            than a factor of two.
+          </p>
+          <p>
+            The LED from Project 02 also has a small resistor built in. Everything called U<sub>LED</sub> on this page is
+            therefore the LED's forward voltage plus the voltage across that hidden resistor.
+          </p>
+          <h3>Power and energy</h3>
+          <p>
+            Power P is the energy converted per second, in watts (W). Energy E is power multiplied by time, in
+            joules (J), where 1 J = 1 W · 1 s.
+          </p>
+          <div class="calc">
+            <p class="result">P = U · I</p>
+            <p class="result">E = P · t</p>
+          </div>
+          <h3>From ADC numbers to a current</h3>
+          <p>
+            The Nano turns a voltage into a number N from 0 to 1023. Reading the 3.3 V pin gives N<sub>3V3</sub>
+            and node X gives N<sub>LED</sub>. <a href="../led-resistor.html#theory">Project 02</a> explains the
+            single steps:
+          </p>
+          <div class="calc">
+            <p>U<sub>B</sub> = 3.3 V · 1023 / N<sub>3V3</sub></p>
+            <p>U<sub>LED</sub> = N<sub>LED</sub> · U<sub>B</sub> / 1023</p>
+            <p class="step">Inserted into I = (U<sub>B</sub> − U<sub>LED</sub>) / R:</p>
+            <p class="result">I = 3.3 V · (1023 − N<sub>LED</sub>) / (N<sub>3V3</sub> · R)</p>
+            <p class="step">The current depends directly on two values I have not measured: the 3.3 V reference and R.</p>
+          </div>
+          </section>
+
+          <section id="calculations">
+            <h2>Mathematical calculations</h2>
+          <p><strong>These are theoretical estimates, not measurements.</strong></p>
+          <h3>Model 1: constant LED voltage</h3>
+          <ul>
+            <li>Supply voltage: U<sub>B</sub> = 5 V (assumed)</li>
+            <li>LED voltage: U<sub>LED</sub> = 2 V (assumed constant)</li>
+          </ul>
+          <h3>Step 1: voltage across the resistor</h3>
+          <div class="calc">
+            <p>U<sub>R</sub> = U<sub>B</sub> − U<sub>LED</sub></p>
+            <p>U<sub>R</sub> = 5 V − 2 V</p>
+            <p class="result">U<sub>R</sub> = 3 V</p>
+          </div>
+          <h3>Step 2: resistance of the series setups</h3>
+          <div class="calc">
+            <p>R = R<sub>1</sub> + R<sub>2</sub></p>
+            <p>Setup C: R = 10 kΩ + 10 kΩ</p>
+            <p class="result">R = 20 kΩ</p>
+            <p>Setup D: R = 20 kΩ + 20 kΩ</p>
+            <p class="result">R = 40 kΩ</p>
+          </div>
+          <h3>Step 3: current</h3>
+          <div class="calc">
+            <p>I = U<sub>R</sub> / R</p>
+            <p>A: I = 3 V / 10 000 Ω = 0.0003 A</p>
+            <p class="result">I = 0.30 mA</p>
+            <p>B and C: I = 3 V / 20 000 Ω = 0.00015 A</p>
+            <p class="result">I = 0.15 mA</p>
+            <p>D: I = 3 V / 40 000 Ω = 0.000075 A</p>
+            <p class="result">I = 0.075 mA</p>
+          </div>
+          <h3>Step 4: power in the resistor</h3>
+          <div class="calc">
+            <p>P<sub>R</sub> = U<sub>R</sub> · I</p>
+            <p>A: P<sub>R</sub> = 3 V · 0.30 mA</p>
+            <p class="result">P<sub>R</sub> = 0.9 mW</p>
+            <p>B and C: P<sub>R</sub> = 3 V · 0.15 mA</p>
+            <p class="result">P<sub>R</sub> = 0.45 mW</p>
+            <p>D: P<sub>R</sub> = 3 V · 0.075 mA</p>
+            <p class="result">P<sub>R</sub> = 0.225 mW</p>
+          </div>
+          <h3>Step 5: energy in one hour</h3>
+          <p>The whole circuit takes its power from the supply, so the total uses U<sub>B</sub> instead of U<sub>R</sub>:</p>
+          <div class="calc">
+            <p>P = U<sub>B</sub> · I &nbsp;&nbsp;and&nbsp;&nbsp; E = P · t, with t = 3600 s</p>
+            <p>A: P = 5 V · 0.30 mA = 1.5 mW</p>
+            <p>E = 0.0015 W · 3600 s</p>
+            <p class="result">E = 5.4 J</p>
+            <p>B and C: P = 5 V · 0.15 mA = 0.75 mW</p>
+            <p>E = 0.00075 W · 3600 s</p>
+            <p class="result">E = 2.7 J</p>
+            <p>D: P = 5 V · 0.075 mA = 0.375 mW</p>
+            <p>E = 0.000375 W · 3600 s</p>
+            <p class="result">E = 1.35 J</p>
+            <p class="step">This counts the resistor and the LED only, not the Arduino itself.</p>
+          </div>
+          <h3>Summary of model 1</h3>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">I</th><th scope="col">U<sub>R</sub></th><th scope="col">P<sub>R</sub></th><th scope="col">E in 1 h</th></tr></thead>
+          <tbody>
+          <tr><td>A</td><td>10 kΩ</td><td>0.30 mA</td><td>3 V</td><td>0.9 mW</td><td>5.4 J</td></tr>
+          <tr><td>B</td><td>20 kΩ</td><td>0.15 mA</td><td>3 V</td><td>0.45 mW</td><td>2.7 J</td></tr>
+          <tr><td>C</td><td>20 kΩ</td><td>0.15 mA</td><td>3 V</td><td>0.45 mW</td><td>2.7 J</td></tr>
+          <tr><td>D</td><td>40 kΩ</td><td>0.075 mA</td><td>3 V</td><td>0.225 mW</td><td>1.35 J</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <h3>Model 2: LED voltage that rises with the current</h3>
+          <p>
+            Project 02 gave real values for this LED: 1.825 V at 0.149 mA and 2.164 V at 0.529 mA, at a supply of
+            about 4.81 V. A straight line through these two points describes the LED better than a fixed 2 V:
+          </p>
+          <div class="calc">
+            <p>U<sub>LED</sub> = U<sub>0</sub> + r · I</p>
+            <p>r = (2.164 V − 1.825 V) / (0.529 mA − 0.149 mA)</p>
+            <p class="result">r ≈ 892 Ω</p>
+            <p>U<sub>0</sub> = 1.825 V − 892 Ω · 0.000149 A</p>
+            <p class="result">U<sub>0</sub> ≈ 1.692 V</p>
+            <p class="step">Inserted into I = (U<sub>B</sub> − U<sub>LED</sub>) / R and solved for I:</p>
+            <p class="result">I = (U<sub>B</sub> − U<sub>0</sub>) / (R + r)</p>
+          </div>
+          <div class="calc">
+            <p>A: I = (4.81 V − 1.692 V) / (10 000 Ω + 892 Ω)</p>
+            <p class="result">I ≈ 0.286 mA</p>
+            <p>B and C: I = (4.81 V − 1.692 V) / (20 000 Ω + 892 Ω)</p>
+            <p class="result">I ≈ 0.149 mA</p>
+            <p>D: I = (4.81 V − 1.692 V) / (40 000 Ω + 892 Ω)</p>
+            <p class="result">I ≈ 0.076 mA</p>
+          </div>
+          <p>
+            The 10 kΩ result is a first check of the model: that point was not used for the line, and Project 02
+            measured the same 0.286 mA. Setup D is a real prediction, because 0.076 mA lies below every current
+            measured so far. An LED's true curve is not a straight line, so the model could fail there.
+          </p>
+          <h3>What each model predicts for halving R</h3>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Step</th><th scope="col">Model 1</th><th scope="col">Model 2</th></tr></thead>
+          <tbody>
+          <tr><td>40 kΩ → 20 kΩ</td><td>× 2.00</td><td>× 1.96</td></tr>
+          <tr><td>20 kΩ → 10 kΩ</td><td>× 2.00</td><td>× 1.92</td></tr>
+          </tbody>
+          </table>
+          </div>
+          </section>
+
+          <section id="program">
+            <h2>Original Arduino program and review</h2>
+          <p>
+            The starting point is the program from Project 02. It averages 20 readings of A1 and A0, works out the
+            supply voltage from the 3.3 V pin and prints the current about once a second. The code is unchanged;
+            only the explanatory comments of the <a href="../led-resistor.html#program">Project 02 page</a> are left out.
+          </p>
+<pre class="code-block"><code>// Project 02 – LED current measurement with an Arduino Nano
+// Wiring: 5V -&gt; R_KNOWN -&gt; node X (A0) -&gt; LED -&gt; GND
+//         A1 -&gt; 3V3 pin (known reference voltage)
+
+const float R_KNOWN = 10000.0;
+const float V_3V3   = 3.3;
+const int   SAMPLES = 20;
+
+float averageRead(int pin) {
+  long sum = 0;
+  for (int i = 0; i &lt; SAMPLES; i++) {
+    sum += analogRead(pin);
+    delay(2);
+  }
+  return sum / (float)SAMPLES;
+}
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("Vcc[V]\tU_LED[V]\tU_R[V]\tI[mA]");
+}
+
+void loop() {
+  float raw3v3 = averageRead(A1);
+  float rawLed = averageRead(A0);
+
+  float vcc  = V_3V3 * 1023.0 / raw3v3;
+  float uLed = rawLed * vcc / 1023.0;
+  float uR   = vcc - uLed;
+  float iMa  = uR / R_KNOWN * 1000.0;
+
+  Serial.print(vcc, 3);  Serial.print("\t");
+  Serial.print(uLed, 3); Serial.print("\t");
+  Serial.print(uR, 3);   Serial.print("\t");
+  Serial.println(iMa, 3);
+
+  delay(1000);
+}</code></pre>
+          <p>
+            <a href="https://github.com/Manuopus/electrical-engineering-portfolio/blob/main/projects/dc-load-characterization/arduino/led_current_measurement/led_current_measurement.ino" target="_blank" rel="noopener">Original sketch on GitHub</a>
+          </p>
+          <p>
+            Only <code>R_KNOWN</code> changes between setups: 10000 for A, 20000 for B and C, 40000 for D. The
+            program has been used at 5, 10 and 20 kΩ so far, but not yet at 40 kΩ.
+          </p>
+          <h3>Review of the original</h3>
+          <p>
+            The formulas are correct. The review looked for what limits the accuracy, using the
+            <a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf" target="_blank" rel="noopener">ATmega328P datasheet</a>.
+          </p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Question</th><th scope="col">Finding</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+          <tr><td>Which reference does the ADC use?</td><td>The supply voltage, because the program never selects another one. Measuring the 3.3 V pin corrects for a supply that is not exactly 5 V.</td><td>Good</td></tr>
+          <tr><td>How exact is the 3.3 V pin?</td><td>A regulator on the board supplies it (<a href="https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf" target="_blank" rel="noopener">Nano datasheet</a>). Its real value on my board is unknown.</td><td>Main weakness</td></tr>
+          <tr><td>How accurate is the ADC?</td><td>Typically 2.2 LSB, at most 3.5 LSB. One LSB is about 4.7 mV here.</td><td>Good enough</td></tr>
+          <tr><td>Is the signal source suitable?</td><td>The ADC is made for sources of about 10 kΩ or less. Node X stays near 0.9 kΩ (see below).</td><td>Good</td></tr>
+          <tr><td>Does 1023 instead of 1024 matter?</td><td>The datasheet divides by 1024. Using 1023 changes the current by less than 0.2 %.</td><td>Negligible</td></tr>
+          <tr><td>Are enough digits printed?</td><td>At 40 kΩ, about 0.076 mA is expected, but the last digit is a step of 0.001 mA.</td><td>Too coarse</td></tr>
+          <tr><td>Are wiring faults noticed?</td><td>No. A loose A1 wire gave an impossible 8 V in Project 02 without any warning.</td><td>Missing</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <h3>If the 3.3 V pin is not exactly 3.3 V</h3>
+          <p>Every voltage and current scales with this reference. An example, not a measurement: suppose the pin really gives 3.2 V.</p>
+          <div class="calc">
+            <p>I<sub>real</sub> = I<sub>shown</sub> · 3.2 V / 3.3 V</p>
+            <p>I<sub>real</sub> = 0.286 mA · 0.970</p>
+            <p class="result">I<sub>real</sub> ≈ 0.277 mA, which is 3 % less</p>
+          </div>
+          <h3>Source resistance at node X</h3>
+          <p>
+            Seen from A0, R and the LED are in parallel. With the slope r ≈ 892 Ω from
+            <a href="#calculations">model 2</a>, the highest value occurs in setup D:
+          </p>
+          <div class="calc">
+            <p>R<sub>source</sub> = R · r / (R + r)</p>
+            <p>R<sub>source</sub> = 40 000 Ω · 892 Ω / 40 892 Ω</p>
+            <p class="result">R<sub>source</sub> ≈ 873 Ω, well below 10 kΩ</p>
+          </div>
+          <h3>Rounding at 40 kΩ</h3>
+          <div class="calc">
+            <p>Rounding error = 0.0005 mA / 0.076 mA · 100 %</p>
+            <p class="result">Rounding error ≈ 0.7 %</p>
+            <p class="step">The two models differ by only 1.7 % here, so the printed digits matter.</p>
+          </div>
+          <h3>Safe input range</h3>
+          <ul>
+            <li>The ADC measures from 0 V up to its reference, here the supply voltage. Outside −0.5 V to supply + 0.5 V, the chip can be damaged.</li>
+            <li>In this circuit, node X always lies between GND and the Nano's own 5 V pin, so A0 stays in range.</li>
+            <li>No other voltage source may be connected to A0 or A1.</li>
+            <li>The internal 1.1 V reference is no alternative: node X is at about 1.8 V, so every reading would be 1023.</li>
+          </ul>
+          <h3>Improved version, kept separate</h3>
+          <p>
+            <strong>Status: compiles for the Nano, not yet tested on the circuit.</strong> The wiring and formulas
+            are the same as in the original.
+          </p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Change</th><th scope="col">Reason</th></tr></thead>
+          <tbody>
+          <tr><td>Current in µA with one decimal</td><td>Rounding at 40 kΩ falls from 0.7 % to below 0.1 %</td></tr>
+          <tr><td>Raw ADC values are printed too</td><td>Every result can be recalculated later</td></tr>
+          <tr><td>Spread of the 20 readings</td><td>Shows noise and bad contacts</td></tr>
+          <tr><td>A1 and A0 are read in turns</td><td>Both averages cover the same moment</td></tr>
+          <tr><td>First reading after each pin change is dropped</td><td>A precaution, so nothing is left over from the other pin</td></tr>
+          <tr><td>Warnings CHECK_A1, NO_CURRENT and CHECK_A0</td><td>Point out faults like those in Project 02</td></tr>
+          <tr><td>Name of the setup in every line</td><td>Readings cannot be mixed up</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <p>The two new helper functions:</p>
+<pre class="code-block"><code>// Reads a pin twice and keeps the second value, so that nothing is left over
+// from the pin that was read before it.
+int readSettled(int pin) {
+  analogRead(pin);
+  return analogRead(pin);
+}
+
+// Points out readings that cannot be right (faults seen in Project 02).
+const char* checkReading(float vcc, float uLed, float uR) {
+  if (vcc &lt; 4.4 || vcc &gt; 5.5) return "CHECK_A1";    // USB cannot deliver this: A1 wire loose?
+  if (uR &lt; 0.1)               return "NO_CURRENT";  // node X sits at Vcc: LED path open?
+  if (uLed &lt; 1.0)              return "CHECK_A0";    // too low for a lit LED: A0 loose or LED bypassed?
+  return "ok";
+}</code></pre>
+          <p>
+            <a href="https://github.com/Manuopus/electrical-engineering-portfolio/blob/main/projects/dc-load-characterization/arduino/led_current_measurement_v2/led_current_measurement_v2.ino" target="_blank" rel="noopener">Improved sketch on GitHub</a>
+          </p>
+          <p>
+            The new version does not fix the main weakness. It still assumes 3.3 V and nominal resistances, and
+            only a multimeter could check those.
+          </p>
+          </section>
+
+          <section id="method">
+            <h2>Experimental methodology</h2>
+          <p><strong>Planned procedure.</strong> The measurements have not been carried out yet.</p>
+          <ol>
+            <li>Unplug the USB cable before every change to the wiring.</li>
+            <li>Build the setup and photograph it.</li>
+            <li>Set <code>R_KNOWN</code> to the nominal resistance and upload the program.</li>
+            <li>In setup A, run the original and the improved program one after the other. Their currents should agree.</li>
+            <li>Wait until the values are steady, then copy at least 10 lines from the Serial Monitor.</li>
+            <li>Take the setup apart, rebuild it and measure again, to see how much the contacts change the result.</li>
+            <li>Calculate the average and the spread for each setup.</li>
+          </ol>
+          <h3>Checks while measuring</h3>
+          <p>These come from the faults I met in Project 02:</p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Reading</th><th scope="col">Likely cause</th></tr></thead>
+          <tbody>
+          <tr><td>U<sub>B</sub> far from 5 V, for example 8 V</td><td>A1 has lost contact with the 3.3 V pin</td></tr>
+          <tr><td>U<sub>LED</sub> equal to U<sub>B</sub>, current 0 mA</td><td>The path through the LED is open</td></tr>
+          <tr><td>A series setup reads like a single resistor</td><td>One resistor is bypassed</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <h3>Comparing B and C directly</h3>
+          <p>
+            With ±5 % resistors, two “20 kΩ” setups can really be 19 kΩ and 21 kΩ. A difference in LED current
+            would then come from tolerance, not from the arrangement. A second test compares the resistances
+            themselves: 5 V → B → node X → C → GND, without the LED.
+          </p>
+          <div class="calc">
+            <p>N = 1023 · R<sub>C</sub> / (R<sub>B</sub> + R<sub>C</sub>)</p>
+            <p class="result">R<sub>C</sub> / R<sub>B</sub> = N / (1023 − N)</p>
+            <p class="step">Equal resistances give N ≈ 511.5. The supply voltage and the 3.3 V reference cancel out.</p>
+          </div>
+          </section>
+
+          <section id="results">
+            <h2>Experimental measurements</h2>
+          <p class="todo">Pending: no measurements have been taken for this project yet. The values will come from my own Serial Monitor readings.</p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">U<sub>B</sub></th><th scope="col">U<sub>LED</sub></th><th scope="col">U<sub>R</sub></th><th scope="col">I</th></tr></thead>
+          <tbody>
+          <tr><td>A</td><td>10 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
+          <tr><td>B</td><td>20 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
+          <tr><td>C</td><td>20 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
+          <tr><td>D</td><td>40 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <h3>Photos of the prototype</h3>
+          <div class="photo-pair">
+            <div class="todo">Photo pending: setup A, one 10 kΩ resistor</div>
+            <div class="todo">Photo pending: setup B, one 20 kΩ resistor</div>
+            <div class="todo">Photo pending: setup C, two 10 kΩ in series</div>
+            <div class="todo">Photo pending: setup D, two 20 kΩ in series</div>
+          </div>
+          </section>
+
+          <section id="comparison">
+            <h2>Theory compared with measurement</h2>
+          <p>The measured current will be compared with both models:</p>
+          <div class="calc"><p class="result">Difference = (I<sub>measured</sub> − I<sub>theory</sub>) / I<sub>theory</sub> · 100 %</p></div>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">Model 1</th><th scope="col">Model 2</th><th scope="col">Measured</th><th scope="col">Difference</th></tr></thead>
+          <tbody>
+          <tr><td>A</td><td>10 kΩ</td><td>0.300 mA</td><td>0.286 mA</td><td>pending</td><td>pending</td></tr>
+          <tr><td>B</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>pending</td><td>pending</td></tr>
+          <tr><td>C</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>pending</td><td>pending</td></tr>
+          <tr><td>D</td><td>40 kΩ</td><td>0.075 mA</td><td>0.076 mA</td><td>pending</td><td>pending</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <p class="todo">Planned: a graph of current against resistance, drawn with Python, showing both models and the measured points.</p>
+          </section>
+
+          <section id="uncertainty">
+            <h2>Measurement uncertainty</h2>
+          <p>An estimate made before measuring, to know which differences will mean anything:</p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Source</th><th scope="col">Effect on the current</th><th scope="col">Same for all setups?</th></tr></thead>
+          <tbody>
+          <tr><td>Resistor tolerance</td><td>Up to ±5 % for the 10 kΩ resistors; 20 kΩ still to be read</td><td>No</td></tr>
+          <tr><td>3.3 V reference</td><td>A 3 % error gives a 3 % error in I</td><td>Yes</td></tr>
+          <tr><td>ADC steps</td><td>About ±0.5 %, at most ±0.7 % (see below)</td><td>Nearly</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <h3>Example: influence of the ADC</h3>
+          <p>
+            At 20 kΩ, the voltages from Project 02 correspond to about N<sub>LED</sub> = 388 and
+            N<sub>3V3</sub> = 702. The <a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf" target="_blank" rel="noopener">datasheet</a> gives a typical
+            error of 2.2 LSB and a maximum of 3.5 LSB, at a 4 V supply:
+          </p>
+          <div class="calc">
+            <p>1023 − 388 = 635</p>
+            <p>ΔI / I = √((2.2 / 635)² + (2.2 / 702)²)</p>
+            <p class="result">ΔI / I ≈ 0.0047 = 0.47 % (typical)</p>
+            <p>ΔI / I = √((3.5 / 635)² + (3.5 / 702)²)</p>
+            <p class="result">ΔI / I ≈ 0.0074 = 0.74 % (maximum)</p>
+          </div>
+          <h3>What follows from this</h3>
+          <ul>
+            <li>The resistors and the 3.3 V reference limit the accuracy, not the ADC steps.</li>
+            <li>
+              An error in the 3.3 V reference changes every current by the same factor, so it cancels out in
+              ratios such as I<sub>A</sub> / I<sub>B</sub>.
+            </li>
+            <li>
+              At 40 kΩ the two models differ by less than 2 %, which is smaller than a 5 % tolerance. Setup D alone
+              cannot show which model is better.
+            </li>
+          </ul>
+          <p class="todo">Pending: the tolerance band of the 20 kΩ resistors and the spread of my real readings.</p>
+          </section>
+
+          <section id="discussion">
+            <h2>Results and discussion</h2>
+          <p class="todo">Pending: did halving the resistance increase the current, by which factor, and why? Written after the measurements.</p>
+          </section>
+
+          <section id="limitations">
+            <h2>Engineering limitations</h2>
+          <ul>
+            <li><strong>Indirect measurement.</strong> The current is calculated from a voltage and a nominal resistance, never measured directly.</li>
+            <li><strong>No independent instrument.</strong> Without a multimeter, I cannot check the 3.3 V pin or the real resistor values.</li>
+            <li><strong>Input range.</strong> The analog inputs only accept voltages between 0 V and the supply voltage.</li>
+            <li><strong>Hidden resistor.</strong> The LED's own voltage cannot be separated from that of its built-in resistor.</li>
+            <li><strong>Small range.</strong> The setups cover about 0.08 to 0.3 mA, far below an LED's usual operating current.</li>
+          </ul>
+          </section>
+
+          <section id="improvements">
+            <h2>Future improvements</h2>
+          <p>Ideas for later, not part of the current work:</p>
+          <ul>
+            <li>Add a 5 kΩ setup (two 10 kΩ in parallel), where the two models differ by about 12 %.</li>
+            <li>Check the 3.3 V pin and the resistors with a multimeter, once one is available.</li>
+            <li>Send the readings straight from the Arduino to Python instead of copying them by hand.</li>
+            <li>Repeat the measurements with LEDs of other colours.</li>
+          </ul>
+          </section>
+
+          <section id="links">
+            <h2>Links</h2>
+          <ul>
+            <li><a href="../led-resistor.html">Project 02: Measuring LED current with an Arduino Nano</a></li>
+            <li><a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf" target="_blank" rel="noopener">ATmega328P datasheet (Microchip)</a></li>
+            <li><a href="https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf" target="_blank" rel="noopener">Arduino Nano datasheet</a></li>
+            <li><a href="https://github.com/Manuopus/electrical-engineering-portfolio" target="_blank" rel="noopener">Source code of this site on GitHub</a></li>
+          </ul>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>© <span id="year"></span> Emmanuel Omoregbe</p>
+      <p>Built by hand with HTML, CSS and JavaScript.</p>
+    </div>
+  </footer>
+</body>
+</html>
