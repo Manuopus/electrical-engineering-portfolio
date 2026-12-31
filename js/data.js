@@ -81,8 +81,8 @@ const PORTFOLIO = {
       title: "DC load characterization and LED current measurement",
       category: "Electronics",
       status: "in-progress",
-      summary: "How resistances from 10 to 40 kΩ change the current, voltage, power and energy in an LED circuit, and how accurately a Nano can measure it. Theory done, measurements pending.",
-      tools: ["Arduino Nano", "Breadboard", "Ohm's law", "Python"],
+      summary: "How 10 and 20 kΩ of series resistance change the current, voltage, power and energy in an LED circuit, and how accurately a Nano can measure it. Theory done, measurements pending.",
+      tools: ["Arduino Nano", "Breadboard", "C++", "Ohm's law"],
       page: "projects/dc-load-characterization/index.html",
       code: ""
     },

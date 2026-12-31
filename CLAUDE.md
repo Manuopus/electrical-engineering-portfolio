@@ -47,7 +47,7 @@ Content rules in `js/data.js`:
 | --- | --- | --- |
 | 01 | This website | In progress |
 | 02 | LED current measurement with an Arduino Nano (`projects/led-resistor.html`) | Completed: three setups measured, photos in `assets/led-project/` |
-| 03 | DC load characterization and LED current measurement (`projects/dc-load-characterization/`) | In progress: theory and program review done; original sketch in `arduino/led_current_measurement/` (never edit), v2 beside it untested on hardware; measurements pending |
+| 03 | DC load characterization and LED current measurement (`projects/dc-load-characterization/`) | In progress: theory and program review done; original sketch in `arduino/led_current_measurement/` (never edit), v2 beside it untested on hardware; measurements pending. Only setups A (10 kΩ) and C (2 × 10 kΩ in series): the parts meant as 20 kΩ are 20 MΩ, so B and D were dropped. No Python here: the circuit calculator will be a separate Programming project |
 | 04 | Chess analysis engine (`projects/chess-analysis/`) | Completed: Phases 1–7; summary PDF on the page (`chess-project-summary.pdf`) |
 | 06 | Voltage divider simulated in Falstad, compared with a hand calculation | Planned |
 

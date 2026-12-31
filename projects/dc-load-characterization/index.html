@@ -84,10 +84,14 @@
           <section id="overview">
             <h2>Project overview</h2>
           <p>
-            A resistor in series with an LED controls how much current flows. This project changes that
-            resistance in steps from 10 kΩ to 40 kΩ and follows what happens to the current, the voltages,
-            the power and the energy. It builds on my earlier project,
-            <a href="../led-resistor.html">Measuring LED current with an Arduino Nano</a>.
+            A resistor in series with an LED controls how much current flows. This project compares
+            10 kΩ with 20 kΩ and follows what happens to the current, the voltages, the power and the energy.
+          </p>
+          <p>
+            It builds on my earlier project,
+            <a href="../led-resistor.html">Measuring LED current with an Arduino Nano</a>, which already measured
+            both resistances. New here are power and energy, an improved program, and a closer look at the
+            measurement errors.
           </p>
           <p>The second question is about the instrument: how far can I trust an Arduino as a measuring device?</p>
           <div class="table-scroll">
@@ -109,8 +113,7 @@
           <tr><td>Circuit plan, based on Project 02</td><td><span class="status status-completed">Completed</span></td></tr>
           <tr><td>Review of the Arduino program</td><td><span class="status status-completed">Completed</span></td></tr>
           <tr><td>Improved program: written, test on the circuit pending</td><td><span class="status status-in-progress">In progress</span></td></tr>
-          <tr><td>Python calculator and graphs</td><td><span class="status status-planned">Planned</span></td></tr>
-          <tr><td>Measurements for setups A to D</td><td><span class="status status-planned">Planned</span></td></tr>
+          <tr><td>Measurements for setups A and C</td><td><span class="status status-planned">Planned</span></td></tr>
           <tr><td>Comparison, error analysis and conclusion</td><td><span class="status status-planned">Planned</span></td></tr>
           </tbody>
           </table>
@@ -152,7 +155,7 @@
             <li>investigate resistance and current in an experiment,</li>
             <li>compare theory with measurement,</li>
             <li>estimate measurement uncertainty and explain errors,</li>
-            <li>plot scientific data with Python.</li>
+            <li>show the results in a clear graph.</li>
           </ol>
           </section>
 
@@ -165,10 +168,8 @@
           <tr><td>Arduino Nano and USB cable</td><td>USB powered, 5 V</td><td>Power source and voltmeter</td></tr>
           <tr><td>LED</td><td>Red, with built-in series resistor (from Project 02)</td><td>The load being investigated</td></tr>
           <tr><td>2 resistors</td><td>10 kΩ each, ±5 % (gold band)</td><td>Setups A and C</td></tr>
-          <tr><td>2 resistors</td><td>20 kΩ each, tolerance to be read from the band</td><td>Setups B and D</td></tr>
           <tr><td>Breadboard and jumper wires</td><td></td><td>Build without soldering</td></tr>
           <tr><td>Arduino IDE</td><td></td><td>Upload the program, read the Serial Monitor</td></tr>
-          <tr><td>Python 3</td><td></td><td>Calculator and graphs (planned)</td></tr>
           <tr><td>VS Code and GitHub</td><td></td><td>Write and publish the project</td></tr>
           </tbody>
           </table>
@@ -216,21 +217,19 @@
               <text class="value" x="156" y="242">reference</text>
             </svg>
           </figure>
-          <h3>The four resistor setups</h3>
-          <p>Only the block R changes. Two 10 kΩ and two 20 kΩ resistors give these four setups:</p>
+          <h3>The two resistor setups</h3>
+          <p>Only the block R changes. The letters are the same as in Project 02:</p>
           <figure class="schematic">
-            <div class="schematic-bar" aria-hidden="true"><span>setups A–D</span><span>resistance R</span></div>
-            <svg viewBox="0 0 360 265" role="img" aria-label="Four resistor setups between 5 volts and node X. A: one 10 kilohm resistor. B: one 20 kilohm resistor. C: two 10 kilohm resistors in series, 20 kilohms in total. D: two 20 kilohm resistors in series, 40 kilohms in total.">
+            <div class="schematic-bar" aria-hidden="true"><span>setups A and C</span><span>resistance R</span></div>
+            <svg viewBox="0 0 360 149" role="img" aria-label="Two resistor setups between 5 volts and node X. A: one 10 kilohm resistor. C: two 10 kilohm resistors in series, 20 kilohms in total.">
               <text class="value" x="44" y="22" text-anchor="middle">5V</text><text class="value" x="286" y="22" text-anchor="middle">X</text><text class="value" x="304" y="22">total</text>
               <text class="label" x="14" y="67">A</text><path class="wire" d="M44 62 L286 62"/><circle class="node" cx="44" cy="62" r="3"/><circle class="node" cx="286" cy="62" r="3"/><rect class="gap" x="125" y="50" width="80" height="24"/><path class="part" transform="translate(125 62)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="165" y="45" text-anchor="middle">10 kΩ</text><text class="value accent" x="304" y="67">10 kΩ</text>
-              <text class="label" x="14" y="125">B</text><path class="wire" d="M44 120 L286 120"/><circle class="node" cx="44" cy="120" r="3"/><circle class="node" cx="286" cy="120" r="3"/><rect class="gap" x="125" y="108" width="80" height="24"/><path class="part" transform="translate(125 120)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="165" y="103" text-anchor="middle">20 kΩ</text><text class="value accent" x="304" y="125">20 kΩ</text>
-              <text class="label" x="14" y="183">C</text><path class="wire" d="M44 178 L286 178"/><circle class="node" cx="44" cy="178" r="3"/><circle class="node" cx="286" cy="178" r="3"/><rect class="gap" x="70" y="166" width="80" height="24"/><path class="part" transform="translate(70 178)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="110" y="161" text-anchor="middle">10 kΩ</text><rect class="gap" x="180" y="166" width="80" height="24"/><path class="part" transform="translate(180 178)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="220" y="161" text-anchor="middle">10 kΩ</text><text class="value accent" x="304" y="183">20 kΩ</text>
-              <text class="label" x="14" y="241">D</text><path class="wire" d="M44 236 L286 236"/><circle class="node" cx="44" cy="236" r="3"/><circle class="node" cx="286" cy="236" r="3"/><rect class="gap" x="70" y="224" width="80" height="24"/><path class="part" transform="translate(70 236)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="110" y="219" text-anchor="middle">20 kΩ</text><rect class="gap" x="180" y="224" width="80" height="24"/><path class="part" transform="translate(180 236)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="220" y="219" text-anchor="middle">20 kΩ</text><text class="value accent" x="304" y="241">40 kΩ</text>
+              <text class="label" x="14" y="125">C</text><path class="wire" d="M44 120 L286 120"/><circle class="node" cx="44" cy="120" r="3"/><circle class="node" cx="286" cy="120" r="3"/><rect class="gap" x="70" y="108" width="80" height="24"/><path class="part" transform="translate(70 120)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="110" y="103" text-anchor="middle">10 kΩ</text><rect class="gap" x="180" y="108" width="80" height="24"/><path class="part" transform="translate(180 120)" d="M0 0 L8 0 L13 -10 L23 10 L33 -10 L43 10 L53 -10 L63 10 L68 0 L80 0"/><text class="value" x="220" y="103" text-anchor="middle">10 kΩ</text><text class="value accent" x="304" y="125">20 kΩ</text>
             </svg>
           </figure>
           <p>
-            B and C have the same nominal resistance but are built differently. Whether they also behave the same
-            on the breadboard is something I have to measure, not assume.
+            Setup C uses both 10 kΩ resistors in series, so its resistance is twice as large as in setup A.
+            Going from C to A therefore halves the resistance.
           </p>
           </section>
 
@@ -292,33 +291,27 @@
             <p>U<sub>R</sub> = 5 V − 2 V</p>
             <p class="result">U<sub>R</sub> = 3 V</p>
           </div>
-          <h3>Step 2: resistance of the series setups</h3>
+          <h3>Step 2: resistance of the series setup</h3>
           <div class="calc">
             <p>R = R<sub>1</sub> + R<sub>2</sub></p>
             <p>Setup C: R = 10 kΩ + 10 kΩ</p>
             <p class="result">R = 20 kΩ</p>
-            <p>Setup D: R = 20 kΩ + 20 kΩ</p>
-            <p class="result">R = 40 kΩ</p>
           </div>
           <h3>Step 3: current</h3>
           <div class="calc">
             <p>I = U<sub>R</sub> / R</p>
             <p>A: I = 3 V / 10 000 Ω = 0.0003 A</p>
             <p class="result">I = 0.30 mA</p>
-            <p>B and C: I = 3 V / 20 000 Ω = 0.00015 A</p>
+            <p>C: I = 3 V / 20 000 Ω = 0.00015 A</p>
             <p class="result">I = 0.15 mA</p>
-            <p>D: I = 3 V / 40 000 Ω = 0.000075 A</p>
-            <p class="result">I = 0.075 mA</p>
           </div>
           <h3>Step 4: power in the resistor</h3>
           <div class="calc">
             <p>P<sub>R</sub> = U<sub>R</sub> · I</p>
             <p>A: P<sub>R</sub> = 3 V · 0.30 mA</p>
             <p class="result">P<sub>R</sub> = 0.9 mW</p>
-            <p>B and C: P<sub>R</sub> = 3 V · 0.15 mA</p>
+            <p>C: P<sub>R</sub> = 3 V · 0.15 mA</p>
             <p class="result">P<sub>R</sub> = 0.45 mW</p>
-            <p>D: P<sub>R</sub> = 3 V · 0.075 mA</p>
-            <p class="result">P<sub>R</sub> = 0.225 mW</p>
           </div>
           <h3>Step 5: energy in one hour</h3>
           <p>The whole circuit takes its power from the supply, so the total uses U<sub>B</sub> instead of U<sub>R</sub>:</p>
@@ -327,12 +320,9 @@
             <p>A: P = 5 V · 0.30 mA = 1.5 mW</p>
             <p>E = 0.0015 W · 3600 s</p>
             <p class="result">E = 5.4 J</p>
-            <p>B and C: P = 5 V · 0.15 mA = 0.75 mW</p>
+            <p>C: P = 5 V · 0.15 mA = 0.75 mW</p>
             <p>E = 0.00075 W · 3600 s</p>
             <p class="result">E = 2.7 J</p>
-            <p>D: P = 5 V · 0.075 mA = 0.375 mW</p>
-            <p>E = 0.000375 W · 3600 s</p>
-            <p class="result">E = 1.35 J</p>
             <p class="step">This counts the resistor and the LED only, not the Arduino itself.</p>
           </div>
           <h3>Summary of model 1</h3>
@@ -341,9 +331,7 @@
           <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">I</th><th scope="col">U<sub>R</sub></th><th scope="col">P<sub>R</sub></th><th scope="col">E in 1 h</th></tr></thead>
           <tbody>
           <tr><td>A</td><td>10 kΩ</td><td>0.30 mA</td><td>3 V</td><td>0.9 mW</td><td>5.4 J</td></tr>
-          <tr><td>B</td><td>20 kΩ</td><td>0.15 mA</td><td>3 V</td><td>0.45 mW</td><td>2.7 J</td></tr>
           <tr><td>C</td><td>20 kΩ</td><td>0.15 mA</td><td>3 V</td><td>0.45 mW</td><td>2.7 J</td></tr>
-          <tr><td>D</td><td>40 kΩ</td><td>0.075 mA</td><td>3 V</td><td>0.225 mW</td><td>1.35 J</td></tr>
           </tbody>
           </table>
           </div>
@@ -364,22 +352,18 @@
           <div class="calc">
             <p>A: I = (4.81 V − 1.692 V) / (10 000 Ω + 892 Ω)</p>
             <p class="result">I ≈ 0.286 mA</p>
-            <p>B and C: I = (4.81 V − 1.692 V) / (20 000 Ω + 892 Ω)</p>
+            <p>C: I = (4.81 V − 1.692 V) / (20 000 Ω + 892 Ω)</p>
             <p class="result">I ≈ 0.149 mA</p>
-            <p>D: I = (4.81 V − 1.692 V) / (40 000 Ω + 892 Ω)</p>
-            <p class="result">I ≈ 0.076 mA</p>
           </div>
           <p>
             The 10 kΩ result is a first check of the model: that point was not used for the line, and Project 02
-            measured the same 0.286 mA. Setup D is a real prediction, because 0.076 mA lies below every current
-            measured so far. An LED's true curve is not a straight line, so the model could fail there.
+            measured the same 0.286 mA. The 20 kΩ result is not a check, because that point was used for the line.
           </p>
           <h3>What each model predicts for halving R</h3>
           <div class="table-scroll">
           <table class="data-table">
           <thead><tr><th scope="col">Step</th><th scope="col">Model 1</th><th scope="col">Model 2</th></tr></thead>
           <tbody>
-          <tr><td>40 kΩ → 20 kΩ</td><td>× 2.00</td><td>× 1.96</td></tr>
           <tr><td>20 kΩ → 10 kΩ</td><td>× 2.00</td><td>× 1.92</td></tr>
           </tbody>
           </table>
@@ -435,8 +419,8 @@ void loop() {
             <a href="https://github.com/Manuopus/electrical-engineering-portfolio/blob/main/projects/dc-load-characterization/arduino/led_current_measurement/led_current_measurement.ino" target="_blank" rel="noopener">Original sketch on GitHub</a>
           </p>
           <p>
-            Only <code>R_KNOWN</code> changes between setups: 10000 for A, 20000 for B and C, 40000 for D. The
-            program has been used at 5, 10 and 20 kΩ so far, but not yet at 40 kΩ.
+            Only <code>R_KNOWN</code> changes between setups: 10000 for A and 20000 for C. The
+            program was already used with both values in Project 02.
           </p>
           <h3>Review of the original</h3>
           <p>
@@ -450,9 +434,9 @@ void loop() {
           <tr><td>Which reference does the ADC use?</td><td>The supply voltage, because the program never selects another one. Measuring the 3.3 V pin corrects for a supply that is not exactly 5 V.</td><td>Good</td></tr>
           <tr><td>How exact is the 3.3 V pin?</td><td>A regulator on the board supplies it (<a href="https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf" target="_blank" rel="noopener">Nano datasheet</a>). Its real value on my board is unknown.</td><td>Main weakness</td></tr>
           <tr><td>How accurate is the ADC?</td><td>Typically 2.2 LSB, at most 3.5 LSB. One LSB is about 4.7 mV here.</td><td>Good enough</td></tr>
-          <tr><td>Is the signal source suitable?</td><td>The ADC is made for sources of about 10 kΩ or less. Node X stays near 0.9 kΩ (see below).</td><td>Good</td></tr>
+          <tr><td>Is the signal source suitable?</td><td>The ADC is made for sources of about 10 kΩ or less. Node X stays below 0.9 kΩ (see below).</td><td>Good</td></tr>
           <tr><td>Does 1023 instead of 1024 matter?</td><td>The datasheet divides by 1024. Using 1023 changes the current by less than 0.2 %.</td><td>Negligible</td></tr>
-          <tr><td>Are enough digits printed?</td><td>At 40 kΩ, about 0.076 mA is expected, but the last digit is a step of 0.001 mA.</td><td>Too coarse</td></tr>
+          <tr><td>Are enough digits printed?</td><td>At 20 kΩ, about 0.149 mA is expected, and the last digit is a step of 0.001 mA.</td><td>Could be finer</td></tr>
           <tr><td>Are wiring faults noticed?</td><td>No. A loose A1 wire gave an impossible 8 V in Project 02 without any warning.</td><td>Missing</td></tr>
           </tbody>
           </table>
@@ -467,18 +451,18 @@ void loop() {
           <h3>Source resistance at node X</h3>
           <p>
             Seen from A0, R and the LED are in parallel. With the slope r ≈ 892 Ω from
-            <a href="#calculations">model 2</a>, the highest value occurs in setup D:
+            <a href="#calculations">model 2</a>, the highest value occurs in setup C:
           </p>
           <div class="calc">
             <p>R<sub>source</sub> = R · r / (R + r)</p>
-            <p>R<sub>source</sub> = 40 000 Ω · 892 Ω / 40 892 Ω</p>
-            <p class="result">R<sub>source</sub> ≈ 873 Ω, well below 10 kΩ</p>
+            <p>R<sub>source</sub> = 20 000 Ω · 892 Ω / 20 892 Ω</p>
+            <p class="result">R<sub>source</sub> ≈ 854 Ω, well below 10 kΩ</p>
           </div>
-          <h3>Rounding at 40 kΩ</h3>
+          <h3>Rounding at 20 kΩ</h3>
           <div class="calc">
-            <p>Rounding error = 0.0005 mA / 0.076 mA · 100 %</p>
-            <p class="result">Rounding error ≈ 0.7 %</p>
-            <p class="step">The two models differ by only 1.7 % here, so the printed digits matter.</p>
+            <p>Rounding error = 0.0005 mA / 0.149 mA · 100 %</p>
+            <p class="result">Rounding error ≈ 0.3 %</p>
+            <p class="step">The two models differ by only about 0.5 % here, so the printed digits matter.</p>
           </div>
           <h3>Safe input range</h3>
           <ul>
@@ -496,7 +480,7 @@ void loop() {
           <table class="data-table">
           <thead><tr><th scope="col">Change</th><th scope="col">Reason</th></tr></thead>
           <tbody>
-          <tr><td>Current in µA with one decimal</td><td>Rounding at 40 kΩ falls from 0.7 % to below 0.1 %</td></tr>
+          <tr><td>Current in µA with one decimal</td><td>Rounding at 20 kΩ falls from 0.3 % to below 0.1 %</td></tr>
           <tr><td>Raw ADC values are printed too</td><td>Every result can be recalculated later</td></tr>
           <tr><td>Spread of the 20 readings</td><td>Shows noise and bad contacts</td></tr>
           <tr><td>A1 and A0 are read in turns</td><td>Both averages cover the same moment</td></tr>
@@ -550,20 +534,9 @@ const char* checkReading(float vcc, float uLed, float uR) {
           <tbody>
           <tr><td>U<sub>B</sub> far from 5 V, for example 8 V</td><td>A1 has lost contact with the 3.3 V pin</td></tr>
           <tr><td>U<sub>LED</sub> equal to U<sub>B</sub>, current 0 mA</td><td>The path through the LED is open</td></tr>
-          <tr><td>A series setup reads like a single resistor</td><td>One resistor is bypassed</td></tr>
+          <tr><td>U<sub>LED</sub> in setup C is as high as in setup A</td><td>One resistor is bypassed</td></tr>
           </tbody>
           </table>
-          </div>
-          <h3>Comparing B and C directly</h3>
-          <p>
-            With ±5 % resistors, two “20 kΩ” setups can really be 19 kΩ and 21 kΩ. A difference in LED current
-            would then come from tolerance, not from the arrangement. A second test compares the resistances
-            themselves: 5 V → B → node X → C → GND, without the LED.
-          </p>
-          <div class="calc">
-            <p>N = 1023 · R<sub>C</sub> / (R<sub>B</sub> + R<sub>C</sub>)</p>
-            <p class="result">R<sub>C</sub> / R<sub>B</sub> = N / (1023 − N)</p>
-            <p class="step">Equal resistances give N ≈ 511.5. The supply voltage and the 3.3 V reference cancel out.</p>
           </div>
           </section>
 
@@ -575,18 +548,14 @@ const char* checkReading(float vcc, float uLed, float uR) {
           <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">U<sub>B</sub></th><th scope="col">U<sub>LED</sub></th><th scope="col">U<sub>R</sub></th><th scope="col">I</th></tr></thead>
           <tbody>
           <tr><td>A</td><td>10 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
-          <tr><td>B</td><td>20 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
           <tr><td>C</td><td>20 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
-          <tr><td>D</td><td>40 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
           </tbody>
           </table>
           </div>
           <h3>Photos of the prototype</h3>
           <div class="photo-pair">
             <div class="todo">Photo pending: setup A, one 10 kΩ resistor</div>
-            <div class="todo">Photo pending: setup B, one 20 kΩ resistor</div>
             <div class="todo">Photo pending: setup C, two 10 kΩ in series</div>
-            <div class="todo">Photo pending: setup D, two 20 kΩ in series</div>
           </div>
           </section>
 
@@ -599,13 +568,11 @@ const char* checkReading(float vcc, float uLed, float uR) {
           <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">Model 1</th><th scope="col">Model 2</th><th scope="col">Measured</th><th scope="col">Difference</th></tr></thead>
           <tbody>
           <tr><td>A</td><td>10 kΩ</td><td>0.300 mA</td><td>0.286 mA</td><td>pending</td><td>pending</td></tr>
-          <tr><td>B</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>pending</td><td>pending</td></tr>
           <tr><td>C</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>pending</td><td>pending</td></tr>
-          <tr><td>D</td><td>40 kΩ</td><td>0.075 mA</td><td>0.076 mA</td><td>pending</td><td>pending</td></tr>
           </tbody>
           </table>
           </div>
-          <p class="todo">Planned: a graph of current against resistance, drawn with Python, showing both models and the measured points.</p>
+          <p class="todo">Planned: a graph of current against resistance, showing both models and the measured points.</p>
           </section>
 
           <section id="uncertainty">
@@ -613,9 +580,9 @@ const char* checkReading(float vcc, float uLed, float uR) {
           <p>An estimate made before measuring, to know which differences will mean anything:</p>
           <div class="table-scroll">
           <table class="data-table">
-          <thead><tr><th scope="col">Source</th><th scope="col">Effect on the current</th><th scope="col">Same for all setups?</th></tr></thead>
+          <thead><tr><th scope="col">Source</th><th scope="col">Effect on the current</th><th scope="col">Same for both setups?</th></tr></thead>
           <tbody>
-          <tr><td>Resistor tolerance</td><td>Up to ±5 % for the 10 kΩ resistors; 20 kΩ still to be read</td><td>No</td></tr>
+          <tr><td>Resistor tolerance</td><td>Up to ±5 % for each 10 kΩ resistor</td><td>No</td></tr>
           <tr><td>3.3 V reference</td><td>A 3 % error gives a 3 % error in I</td><td>Yes</td></tr>
           <tr><td>ADC steps</td><td>About ±0.5 %, at most ±0.7 % (see below)</td><td>Nearly</td></tr>
           </tbody>
@@ -639,14 +606,14 @@ const char* checkReading(float vcc, float uLed, float uR) {
             <li>The resistors and the 3.3 V reference limit the accuracy, not the ADC steps.</li>
             <li>
               An error in the 3.3 V reference changes every current by the same factor, so it cancels out in
-              ratios such as I<sub>A</sub> / I<sub>B</sub>.
+              ratios such as I<sub>A</sub> / I<sub>C</sub>.
             </li>
             <li>
-              At 40 kΩ the two models differ by less than 2 %, which is smaller than a 5 % tolerance. Setup D alone
-              cannot show which model is better.
+              For I<sub>A</sub> / I<sub>C</sub>, model 1 predicts 2.00 and model 2 predicts 1.92, a difference of
+              about 4 %. Two unequal 10 kΩ resistors could shift the ratio by a similar amount, so it is a hint, not proof.
             </li>
           </ul>
-          <p class="todo">Pending: the tolerance band of the 20 kΩ resistors and the spread of my real readings.</p>
+          <p class="todo">Pending: the spread of my real readings.</p>
           </section>
 
           <section id="discussion">
@@ -661,7 +628,7 @@ const char* checkReading(float vcc, float uLed, float uR) {
             <li><strong>No independent instrument.</strong> Without a multimeter, I cannot check the 3.3 V pin or the real resistor values.</li>
             <li><strong>Input range.</strong> The analog inputs only accept voltages between 0 V and the supply voltage.</li>
             <li><strong>Hidden resistor.</strong> The LED's own voltage cannot be separated from that of its built-in resistor.</li>
-            <li><strong>Small range.</strong> The setups cover about 0.08 to 0.3 mA, far below an LED's usual operating current.</li>
+            <li><strong>Only two resistances, small range.</strong> The setups cover about 0.15 to 0.3 mA, far below an LED's usual operating current.</li>
           </ul>
           </section>
 
@@ -670,8 +637,9 @@ const char* checkReading(float vcc, float uLed, float uR) {
           <p>Ideas for later, not part of the current work:</p>
           <ul>
             <li>Add a 5 kΩ setup (two 10 kΩ in parallel), where the two models differ by about 12 %.</li>
+            <li>Add 40 kΩ (two 20 kΩ in series), to see whether model 2 still holds at smaller currents.</li>
             <li>Check the 3.3 V pin and the resistors with a multimeter, once one is available.</li>
-            <li>Send the readings straight from the Arduino to Python instead of copying them by hand.</li>
+            <li>Send the readings straight from the Arduino to a computer program instead of copying them by hand.</li>
             <li>Repeat the measurements with LEDs of other colours.</li>
           </ul>
           </section>

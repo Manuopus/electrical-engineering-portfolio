@@ -6,8 +6,8 @@
 //   5V -> R_KNOWN -> node X (A0) -> LED -> GND
 //   A1 -> 3V3 pin (reference voltage)
 
-const char  SETUP   = 'A';      // setup being measured: 'A', 'B', 'C' or 'D'
-const float R_KNOWN = 10000.0;  // nominal ohms: 10000 (A), 20000 (B and C), 40000 (D)
+const char  SETUP   = 'A';      // setup being measured: 'A' or 'C'
+const float R_KNOWN = 10000.0;  // nominal ohms: 10000 (A) or 20000 (C)
 const float V_3V3   = 3.3;      // assumed voltage of the 3V3 pin, not measured
 const int   SAMPLES = 20;       // readings averaged per printed line
 
