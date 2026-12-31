@@ -20,7 +20,7 @@ const PORTFOLIO = {
     {
       group: "Electrical engineering",
       items: [
-        { name: "Voltage, current and resistance", status: "learning" },
+        { name: "Voltage, current and resistance", status: "demonstrated", evidence: "projects/dc-load-characterization/index.html" },
         { name: "Basic circuit theory", status: "demonstrated", evidence: "projects/led-resistor.html" },
         { name: "Electronic components", status: "learning" },
         { name: "Circuit analysis", status: "planned" },
