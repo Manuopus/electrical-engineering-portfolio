@@ -80,8 +80,8 @@ const PORTFOLIO = {
       number: "03",
       title: "DC load characterization and LED current measurement",
       category: "Electronics",
-      status: "in-progress",
-      summary: "How 10 and 20 kΩ of series resistance change the current, voltage, power and energy in an LED circuit, and how accurately a Nano can measure it. Theory done, measurements pending.",
+      status: "completed",
+      summary: "Compared 10 and 20 kΩ in an LED circuit: current, power and energy. Halving the resistance raised the current from 149 to 283 µA, a factor of 1.905 instead of 2, because the LED voltage changes too.",
       tools: ["Arduino Nano", "Breadboard", "C++", "Ohm's law"],
       page: "projects/dc-load-characterization/index.html",
       code: ""
@@ -222,6 +222,11 @@ const PORTFOLIO = {
   /* ---------- PROGRESS LOG ----------
      Newest entry first. Dates as YYYY-MM-DD. */
   log: [
+    {
+      date: "2026-12-31",
+      title: "Completed Project 03: DC load characterization",
+      text: "Measured current, power and energy in an LED circuit at 10 and 20 kΩ with an improved Arduino program, and compared the results with two models."
+    },
     {
       date: "2026-12-11",
       title: "Completed Project 02: LED current measurement",

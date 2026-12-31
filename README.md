@@ -13,7 +13,7 @@ css/style.css                  All styles (colours are set at the top, in :root)
 js/data.js                     The content: skills, projects, notes, progress log
 js/main.js                     Builds the page from data.js; menu and filters
 projects/led-resistor.html     Project 02, full documentation page
-projects/dc-load-characterization/  Project 03, in progress
+projects/dc-load-characterization/  Project 03, documentation page and Arduino programs
 projects/project-template.html Blank page to copy for each new project
 assets/                        Favicon, later photos and diagrams
 ```

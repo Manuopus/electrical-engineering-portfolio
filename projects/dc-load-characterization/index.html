@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DC load characterization with an Arduino Nano · Emmanuel Omoregbe</title>
-  <meta name="description" content="Project 03 (in progress): how the series resistance changes current, voltage, power and energy in a DC LED circuit, and how accurately an Arduino Nano can measure it.">
+  <meta name="description" content="Project 03: how the series resistance changes current, voltage, power and energy in a DC LED circuit, and how accurately an Arduino Nano can measure it.">
   <meta name="theme-color" content="#0a1220">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,12 +48,12 @@
       <header class="project-header">
         <div class="card-meta">
           <span>Project 03 · Electronics</span>
-          <span class="status status-in-progress">In progress</span>
+          <span class="status status-completed">Completed</span>
         </div>
         <h1>DC load characterization and LED current measurement with an Arduino Nano</h1>
         <p class="lead">
           Change the resistance in an LED circuit, predict the current, power and energy, and find out
-          how closely an Arduino Nano can measure them. The theory is done; the measurements are pending.
+          how closely an Arduino Nano can measure them.
         </p>
       </header>
 
@@ -74,6 +74,9 @@
             <li><a href="#comparison">Theory compared with measurement</a></li>
             <li><a href="#uncertainty">Measurement uncertainty</a></li>
             <li><a href="#discussion">Results and discussion</a></li>
+            <li><a href="#problems">Problems and solutions</a></li>
+            <li><a href="#learned">What I learned</a></li>
+            <li><a href="#conclusion">Conclusion</a></li>
             <li><a href="#limitations">Engineering limitations</a></li>
             <li><a href="#improvements">Future improvements</a></li>
             <li><a href="#links">Links</a></li>
@@ -100,21 +103,21 @@
           <tbody>
           <tr><td>Discipline</td><td>Electrical engineering, electronics, embedded systems</td></tr>
           <tr><td>Difficulty</td><td>Beginner</td></tr>
-          <tr><td>Period</td><td>Started 28 December 2026, ongoing</td></tr>
+          <tr><td>Period</td><td>28 to 31 December 2026</td></tr>
           </tbody>
           </table>
           </div>
-          <h3>Where the project stands</h3>
+          <h3>Result in brief</h3>
+          <p>
+            Halving the resistance from 20 kΩ to 10 kΩ raised the current by a factor of <strong>1.905</strong>.
+            It did not double exactly, because the voltage across the LED changed too.
+          </p>
           <div class="table-scroll">
           <table class="data-table">
-          <thead><tr><th scope="col">Part</th><th scope="col">State</th></tr></thead>
+          <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">Measured I</th><th scope="col">Power in R</th><th scope="col">Energy in 1 h</th></tr></thead>
           <tbody>
-          <tr><td>Theoretical calculations</td><td><span class="status status-completed">Completed</span></td></tr>
-          <tr><td>Circuit plan, based on Project 02</td><td><span class="status status-completed">Completed</span></td></tr>
-          <tr><td>Review of the Arduino program</td><td><span class="status status-completed">Completed</span></td></tr>
-          <tr><td>Improved program: written, test on the circuit pending</td><td><span class="status status-in-progress">In progress</span></td></tr>
-          <tr><td>Measurements for setups A and C</td><td><span class="status status-planned">Planned</span></td></tr>
-          <tr><td>Comparison, error analysis and conclusion</td><td><span class="status status-planned">Planned</span></td></tr>
+          <tr><td>A: one resistor</td><td>10 kΩ</td><td>283.1 µA</td><td>0.801 mW</td><td>4.90 J</td></tr>
+          <tr><td>C: two in series</td><td>20 kΩ</td><td>148.6 µA</td><td>0.442 mW</td><td>2.57 J</td></tr>
           </tbody>
           </table>
           </div>
@@ -146,7 +149,7 @@
 
           <section id="objectives">
             <h2>Project objectives</h2>
-          <p>The finished project should show that I can:</p>
+          <p>With this project I wanted to show that I can:</p>
           <ol>
             <li>apply Ohm's law and Kirchhoff's voltage law to a real circuit,</li>
             <li>calculate electrical power and energy,</li>
@@ -231,6 +234,17 @@
             Setup C uses both 10 kΩ resistors in series, so its resistance is twice as large as in setup A.
             Going from C to A therefore halves the resistance.
           </p>
+          <h3>Wiring on the breadboard</h3>
+          <figure class="photo">
+            <img src="../../assets/dc-load-project/wiring-setup-a.png" width="1100" height="997" loading="lazy"
+                 alt="Wiring drawing of setup A: a wire leads from the Nano's 5V pin to column 17, a 10 kilohm resistor from there to node X in column 20, and the LED from node X to the GND column 22. A0 connects to node X and A1 to the 3V3 pin.">
+            <figcaption>Wiring plan for setup A (drawing), with the holes I used.</figcaption>
+          </figure>
+          <figure class="photo">
+            <img src="../../assets/dc-load-project/wiring-setup-c.png" width="1100" height="1027" loading="lazy"
+                 alt="Wiring drawing of setup C: the 5V wire now leads to the top half of column 17. A second 10 kilohm resistor crosses the middle gap to the bottom half, where the first resistor continues to node X and the LED.">
+            <figcaption>Wiring plan for setup C (drawing). The second resistor bridges the middle gap of the breadboard.</figcaption>
+          </figure>
           </section>
 
           <section id="theory">
@@ -473,8 +487,8 @@ void loop() {
           </ul>
           <h3>Improved version, kept separate</h3>
           <p>
-            <strong>Status: compiles for the Nano, not yet tested on the circuit.</strong> The wiring and formulas
-            are the same as in the original.
+            <strong>Status: tested in setups A and C on 31 December 2026.</strong> The wiring and formulas
+            are the same as in the original. I developed this version with the help of an AI tool, Claude.
           </p>
           <div class="table-scroll">
           <table class="data-table">
@@ -516,7 +530,7 @@ const char* checkReading(float vcc, float uLed, float uR) {
 
           <section id="method">
             <h2>Experimental methodology</h2>
-          <p><strong>Planned procedure.</strong> The measurements have not been carried out yet.</p>
+          <p>This is how I measured each setup:</p>
           <ol>
             <li>Unplug the USB cable before every change to the wiring.</li>
             <li>Build the setup and photograph it.</li>
@@ -524,7 +538,7 @@ const char* checkReading(float vcc, float uLed, float uR) {
             <li>In setup A, run the original and the improved program one after the other. Their currents should agree.</li>
             <li>Wait until the values are steady, then copy at least 10 lines from the Serial Monitor.</li>
             <li>Take the setup apart, rebuild it and measure again, to see how much the contacts change the result.</li>
-            <li>Calculate the average and the spread for each setup.</li>
+            <li>Calculate the averages from the first 10 lines of each run and look at how much the lines differ.</li>
           </ol>
           <h3>Checks while measuring</h3>
           <p>These come from the faults I met in Project 02:</p>
@@ -542,37 +556,145 @@ const char* checkReading(float vcc, float uLed, float uR) {
 
           <section id="results">
             <h2>Experimental measurements</h2>
-          <p class="todo">Pending: no measurements have been taken for this project yet. The values will come from my own Serial Monitor readings.</p>
+          <p>
+            Measured on 31 December 2026 with the improved program. Each value is the average of 10 lines from the
+            Serial Monitor, and the program averages 20 readings for every line.
+          </p>
           <div class="table-scroll">
           <table class="data-table">
           <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">U<sub>B</sub></th><th scope="col">U<sub>LED</sub></th><th scope="col">U<sub>R</sub></th><th scope="col">I</th></tr></thead>
           <tbody>
-          <tr><td>A</td><td>10 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
-          <tr><td>C</td><td>20 kΩ</td><td>pending</td><td>pending</td><td>pending</td><td>pending</td></tr>
+          <tr><td>A</td><td>10 kΩ</td><td>4.810 V</td><td>1.979 V</td><td>2.831 V</td><td>283.1 µA</td></tr>
+          <tr><td>C</td><td>20 kΩ</td><td>4.810 V</td><td>1.838 V</td><td>2.972 V</td><td>148.6 µA</td></tr>
           </tbody>
           </table>
           </div>
+          <h3>Current, checked by hand</h3>
+          <div class="calc">
+            <p>I = U<sub>R</sub> / R</p>
+            <p>A: I = 2.831 V / 10 000 Ω = 0.0002831 A</p>
+            <p class="result">I = 283.1 µA</p>
+            <p>C: I = 2.972 V / 20 000 Ω = 0.0001486 A</p>
+            <p class="result">I = 148.6 µA</p>
+          </div>
+          <h3>Power in the resistor</h3>
+          <div class="calc">
+            <p>P<sub>R</sub> = U<sub>R</sub> · I</p>
+            <p>A: P<sub>R</sub> = 2.831 V · 0.0002831 A = 0.000801 W</p>
+            <p class="result">P<sub>R</sub> = 0.801 mW</p>
+            <p>C: P<sub>R</sub> = 2.972 V · 0.0001486 A = 0.000442 W</p>
+            <p class="result">P<sub>R</sub> = 0.442 mW</p>
+            <p class="step">In setup C, this is the power of both resistors together.</p>
+          </div>
+          <h3>Energy of the whole circuit in one hour</h3>
+          <div class="calc">
+            <p>E = U<sub>B</sub> · I · t, with t = 3600 s</p>
+            <p>A: E = 4.810 V · 0.0002831 A · 3600 s</p>
+            <p class="result">E = 4.90 J</p>
+            <p>C: E = 4.810 V · 0.0001486 A · 3600 s</p>
+            <p class="result">E = 2.57 J</p>
+            <p class="step">This includes the LED, so it is more than P<sub>R</sub> · t. The Arduino itself is not counted.</p>
+          </div>
+          <h3>Original against improved program</h3>
+          <p>
+            In setup A, I ran both programs with the same wiring. They agreed: 4.810 V, 1.979 V and 2.831 V
+            in both cases, with 0.283 mA from the original and 283.1 µA from the improved version.
+          </p>
+          <h3>Measured again after rebuilding</h3>
+          <p>I pulled out the resistors and the LED, put them back in the same holes and measured again:</p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Setup</th><th scope="col">I before</th><th scope="col">I after</th><th scope="col">Change</th></tr></thead>
+          <tbody>
+          <tr><td>A</td><td>283.06 µA</td><td>283.00 µA</td><td>−0.02 %</td></tr>
+          <tr><td>C</td><td>148.60 µA</td><td>148.98 µA</td><td>+0.26 %</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <p>
+            Both changes are very small. All other results on this page use the first run.
+          </p>
           <h3>Photos of the prototype</h3>
           <div class="photo-pair">
-            <div class="todo">Photo pending: setup A, one 10 kΩ resistor</div>
-            <div class="todo">Photo pending: setup C, two 10 kΩ in series</div>
+            <figure class="photo">
+              <img src="../../assets/dc-load-project/setup-a-off.jpg" width="1200" height="900" loading="lazy"
+                   alt="Setup A without power: the Nano on a yellow breadboard, one resistor and the red LED at the right, four red wires below the Nano.">
+              <figcaption>Setup A, USB unplugged.</figcaption>
+            </figure>
+            <figure class="photo">
+              <img src="../../assets/dc-load-project/setup-a-on.jpg" width="1200" height="900" loading="lazy"
+                   alt="Setup A powered over USB: the red LED is lit and the Nano's power light glows green.">
+              <figcaption>Setup A, powered.</figcaption>
+            </figure>
+            <figure class="photo">
+              <img src="../../assets/dc-load-project/setup-c-off.jpg" width="1200" height="900" loading="lazy"
+                   alt="Setup C without power: a red wire arches over the Nano to the top half of the breadboard, a second resistor crosses the middle gap.">
+              <figcaption>Setup C, USB unplugged.</figcaption>
+            </figure>
+            <figure class="photo">
+              <img src="../../assets/dc-load-project/setup-c-on.jpg" width="1200" height="835" loading="lazy"
+                   alt="Setup C powered over USB: the red LED is lit with two resistors in series.">
+              <figcaption>Setup C, powered.</figcaption>
+            </figure>
           </div>
+          <p>
+            The brightness in the photos cannot be compared, because the camera sets its exposure automatically.
+          </p>
           </section>
 
           <section id="comparison">
             <h2>Theory compared with measurement</h2>
-          <p>The measured current will be compared with both models:</p>
+          <p>The measured current compared with both models:</p>
           <div class="calc"><p class="result">Difference = (I<sub>measured</sub> − I<sub>theory</sub>) / I<sub>theory</sub> · 100 %</p></div>
           <div class="table-scroll">
           <table class="data-table">
-          <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">Model 1</th><th scope="col">Model 2</th><th scope="col">Measured</th><th scope="col">Difference</th></tr></thead>
+          <thead><tr><th scope="col">Setup</th><th scope="col">R</th><th scope="col">Model 1</th><th scope="col">Model 2</th><th scope="col">Measured</th><th scope="col">Difference to model 1</th><th scope="col">Difference to model 2</th></tr></thead>
           <tbody>
-          <tr><td>A</td><td>10 kΩ</td><td>0.300 mA</td><td>0.286 mA</td><td>pending</td><td>pending</td></tr>
-          <tr><td>C</td><td>20 kΩ</td><td>0.150 mA</td><td>0.149 mA</td><td>pending</td><td>pending</td></tr>
+          <tr><td>A</td><td>10 kΩ</td><td>300.0 µA</td><td>286.3 µA</td><td>283.1 µA</td><td>−5.6 %</td><td>−1.1 %</td></tr>
+          <tr><td>C</td><td>20 kΩ</td><td>150.0 µA</td><td>149.2 µA</td><td>148.6 µA</td><td>−0.9 %</td><td>−0.4 %</td></tr>
           </tbody>
           </table>
           </div>
-          <p class="todo">Planned: a graph of current against resistance, showing both models and the measured points.</p>
+          <p>Example, setup A against model 1:</p>
+          <div class="calc">
+            <p>Difference = (283.1 µA − 300.0 µA) / 300.0 µA · 100 %</p>
+            <p class="result">Difference = −5.6 %</p>
+          </div>
+          <figure class="schematic">
+            <div class="schematic-bar" aria-hidden="true"><span>current against resistance</span><span>setups A and C</span></div>
+            <svg viewBox="0 0 360 278" role="img" aria-label="Line graph of current against resistance from 8 to 24 kilohms. Both model curves fall as the resistance rises. The measured points, 283.1 microamperes at 10 kilohms and 148.6 microamperes at 20 kilohms, lie almost exactly on the curve of model 2. Model 1 lies above the measured point at 10 kilohms.">
+              <path d="M46 12 L70 12" stroke="#9aaecb" stroke-width="2" stroke-dasharray="6 4"/><text class="value" x="76" y="16">model 1</text>
+              <path d="M150 12 L174 12" stroke="#34e0d0" stroke-width="2"/><text class="value" x="180" y="16">model 2</text>
+              <circle cx="262" cy="12" r="5" fill="#f2b84b"/><text class="value" x="274" y="16">measured</text>
+              <path d="M46 230 L346 230" stroke="#22385c"/><text class="value" x="40" y="234" text-anchor="end">100</text><path d="M46 170 L346 170" stroke="#22385c"/><text class="value" x="40" y="174" text-anchor="end">200</text><path d="M46 110 L346 110" stroke="#22385c"/><text class="value" x="40" y="114" text-anchor="end">300</text><path d="M46 50 L346 50" stroke="#22385c"/><text class="value" x="40" y="54" text-anchor="end">400</text><text class="value" x="83.5" y="250" text-anchor="middle">10</text><text class="value" x="177.2" y="250" text-anchor="middle">15</text><text class="value" x="271.0" y="250" text-anchor="middle">20</text>
+              <path d="M46.0 65.0 L50.7 71.8 L55.4 78.2 L60.1 84.3 L64.8 90.0 L69.4 95.4 L74.1 100.5 L78.8 105.4 L83.5 110.0 L88.2 114.4 L92.9 118.6 L97.6 122.6 L102.2 126.4 L106.9 130.0 L111.6 133.5 L116.3 136.8 L121.0 140.0 L125.7 143.1 L130.4 146.0 L135.1 148.8 L139.8 151.5 L144.4 154.2 L149.1 156.7 L153.8 159.1 L158.5 161.4 L163.2 163.7 L167.9 165.9 L172.6 168.0 L177.2 170.0 L181.9 172.0 L186.6 173.9 L191.3 175.7 L196.0 177.5 L200.7 179.2 L205.4 180.9 L210.1 182.5 L214.8 184.1 L219.4 185.7 L224.1 187.1 L228.8 188.6 L233.5 190.0 L238.2 191.4 L242.9 192.7 L247.6 194.0 L252.2 195.3 L256.9 196.5 L261.6 197.7 L266.3 198.9 L271.0 200.0 L275.7 201.1 L280.4 202.2 L285.1 203.3 L289.8 204.3 L294.4 205.3 L299.1 206.3 L303.8 207.2 L308.5 208.2 L313.2 209.1 L317.9 210.0 L322.6 210.9 L327.2 211.7 L331.9 212.6 L336.6 213.4 L341.3 214.2 L346.0 215.0" fill="none" stroke="#9aaecb" stroke-width="2" stroke-dasharray="6 4"/>
+              <path d="M46.0 79.6 L50.7 85.4 L55.4 90.8 L60.1 96.0 L64.8 100.9 L69.4 105.5 L74.1 110.0 L78.8 114.2 L83.5 118.2 L88.2 122.1 L92.9 125.8 L97.6 129.3 L102.2 132.7 L106.9 135.9 L111.6 139.0 L116.3 142.0 L121.0 144.9 L125.7 147.6 L130.4 150.3 L135.1 152.9 L139.8 155.3 L144.4 157.7 L149.1 160.0 L153.8 162.2 L158.5 164.4 L163.2 166.4 L167.9 168.5 L172.6 170.4 L177.2 172.3 L181.9 174.1 L186.6 175.9 L191.3 177.6 L196.0 179.2 L200.7 180.9 L205.4 182.4 L210.1 184.0 L214.8 185.4 L219.4 186.9 L224.1 188.3 L228.8 189.6 L233.5 191.0 L238.2 192.3 L242.9 193.5 L247.6 194.8 L252.2 196.0 L256.9 197.1 L261.6 198.3 L266.3 199.4 L271.0 200.5 L275.7 201.5 L280.4 202.5 L285.1 203.6 L289.8 204.5 L294.4 205.5 L299.1 206.5 L303.8 207.4 L308.5 208.3 L313.2 209.2 L317.9 210.0 L322.6 210.9 L327.2 211.7 L331.9 212.5 L336.6 213.3 L341.3 214.1 L346.0 214.8" fill="none" stroke="#34e0d0" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="83.5" cy="120.1" r="5" fill="#f2b84b" stroke="#12203a" stroke-width="2"/><text class="label" x="100" y="104">A: 283.1</text><text class="value" x="40" y="37" text-anchor="end">µA</text>
+              <circle cx="271.0" cy="200.8" r="5" fill="#f2b84b" stroke="#12203a" stroke-width="2"/><text class="label" x="248" y="182">C: 148.6</text>
+              <text class="value" x="196" y="270" text-anchor="middle">R in kΩ</text>
+            </svg>
+          </figure>
+          <p>
+            Model 2 fits better, because it uses the real supply voltage and lets the LED voltage rise with the
+            current. Model 1 is close at 20 kΩ partly by chance: the supply and the LED voltage are both lower than
+            assumed, and the two errors nearly cancel out.
+          </p>
+          <h3>Power and energy against model 1</h3>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Setup</th><th scope="col">Model 1</th><th scope="col">Measured</th><th scope="col">Difference</th></tr></thead>
+          <tbody>
+          <tr><td>Power in R</td><td>A</td><td>0.90 mW</td><td>0.801 mW</td><td>−11 %</td></tr>
+          <tr><td>Power in R</td><td>C</td><td>0.45 mW</td><td>0.442 mW</td><td>−2 %</td></tr>
+          <tr><td>Energy in 1 h</td><td>A</td><td>5.4 J</td><td>4.90 J</td><td>−9 %</td></tr>
+          <tr><td>Energy in 1 h</td><td>C</td><td>2.7 J</td><td>2.57 J</td><td>−5 %</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <p>
+            Power and energy differ more than the current, because each one multiplies two values that are both
+            lower than model 1 assumed: a voltage and the current.
+          </p>
           </section>
 
           <section id="uncertainty">
@@ -613,12 +735,103 @@ const char* checkReading(float vcc, float uLed, float uR) {
               about 4 %. Two unequal 10 kΩ resistors could shift the ratio by a similar amount, so it is a hint, not proof.
             </li>
           </ul>
-          <p class="todo">Pending: the spread of my real readings.</p>
+          <h3>How steady the readings were</h3>
+          <p>
+            Within the 10 lines, the current stayed between 282.9 and 283.2 µA in setup A and between 148.5 and
+            148.7 µA in setup C. After rebuilding, it changed by less than 0.3 %.
+          </p>
+          <p>
+            So the readings are very <strong>repeatable</strong>, but that does not make them equally
+            <strong>accurate</strong>. The ±5 % tolerance of the resistors is much larger, and repeating the
+            measurement cannot reveal it.
+          </p>
+          <p>
+            The LED voltage does not depend on the nominal resistance. Its change of 0.141 V between the setups is
+            about 30 ADC steps, far more than the ADC error, so this effect is real.
+          </p>
           </section>
 
           <section id="discussion">
             <h2>Results and discussion</h2>
-          <p class="todo">Pending: did halving the resistance increase the current, by which factor, and why? Written after the measurements.</p>
+          <p>
+            The hypothesis was right: halving the resistance increased the current. The next question was by how much.
+          </p>
+          <div class="calc">
+            <p>I<sub>A</sub> / I<sub>C</sub> = 283.1 µA / 148.6 µA</p>
+            <p class="result">I<sub>A</sub> / I<sub>C</sub> = 1.905</p>
+          </div>
+          <h3>What if the resistor voltage had stayed the same?</h3>
+          <p>With the 2.831 V from setup A across both resistances, the current in setup C would be:</p>
+          <div class="calc">
+            <p>I = 2.831 V / 20 000 Ω = 141.6 µA</p>
+            <p class="result">Ratio = 2.831 V / 10 000 Ω : 2.831 V / 20 000 Ω = 2.00</p>
+          </div>
+          <p>I measured 148.6 µA instead, because two things happen at once when the resistance doubles:</p>
+          <div class="table-scroll">
+          <table class="data-table">
+          <thead><tr><th scope="col">Change from A to C</th><th scope="col">Effect on the current</th></tr></thead>
+          <tbody>
+          <tr><td>R doubles, 10 kΩ → 20 kΩ</td><td>Divided by 2</td></tr>
+          <tr><td>U<sub>R</sub> rises, 2.831 V → 2.972 V</td><td>Multiplied by 1.050</td></tr>
+          </tbody>
+          </table>
+          </div>
+          <p>
+            Current and voltage are proportional, so the higher U<sub>R</sub> alone would raise the current. The
+            doubled resistance has the much larger effect, so the current still falls.
+          </p>
+          <div class="calc">
+            <p>I<sub>A</sub> / I<sub>C</sub> = 2 / 1.050</p>
+            <p class="result">I<sub>A</sub> / I<sub>C</sub> = 1.905, the measured ratio</p>
+          </div>
+          <h3>Why the resistor voltage rose</h3>
+          <p>The supply stayed at 4.810 V, and the LED and the resistor share it:</p>
+          <div class="calc">
+            <p>LED: 1.979 V − 1.838 V = 0.141 V less</p>
+            <p>Resistor: 2.972 V − 2.831 V = 0.141 V more</p>
+            <p class="step">With less current, the LED needs slightly less voltage. The resistor gets exactly that part.</p>
+          </div>
+          </section>
+
+          <section id="problems">
+            <h2>Problems and solutions</h2>
+          <h3>20 MΩ instead of 20 kΩ</h3>
+          <p>
+            I had planned two more setups with resistors I thought were 20 kΩ. Checking the colour bands on a photo
+            with Claude showed red, black, blue and gold: 20 MΩ, a thousand times more. For 20 kΩ, the third band
+            would be orange. They would have ruined the measurement, because almost no current would flow:
+          </p>
+          <div class="calc">
+            <p>I ≈ 3 V / 20 000 000 Ω</p>
+            <p class="result">I ≈ 0.15 µA instead of 150 µA</p>
+          </div>
+          <p>I found this out before building, dropped the two setups and made 20 kΩ from two 10 kΩ resistors in series.</p>
+          <h3>Unsteady lines while unplugging</h3>
+          <p>
+            In two runs, the last lines were wrong, although the supply stayed at 4.81 V. The LED voltage jumped to
+            2.753 V and 3.953 V in one run and fell to 1.543 V in another. It happened while I was unplugging the USB
+            cable, so a contact had probably moved. I left these lines out.
+          </p>
+          <p>
+            In the second case, the improved program still printed <code>ok</code>, because it only looks for impossible
+            voltages. The spread showed the fault: 144 instead of 0 or 1.
+          </p>
+          </section>
+
+          <section id="learned">
+            <h2>What I learned</h2>
+          <ol>
+            <li>Halving the resistance does not necessarily double the current.</li>
+            <li>How to improve a program with the help of AI tools.</li>
+          </ol>
+          </section>
+
+          <section id="conclusion">
+            <h2>Conclusion</h2>
+          <p>
+            When the resistance doubles, the current falls, but it does not halve exactly. The reason is the LED:
+            its voltage changes only a little, and not in proportion to the current as it would with a resistor.
+          </p>
           </section>
 
           <section id="limitations">
@@ -634,10 +847,11 @@ const char* checkReading(float vcc, float uLed, float uR) {
 
           <section id="improvements">
             <h2>Future improvements</h2>
-          <p>Ideas for later, not part of the current work:</p>
+          <p>Ideas for later, not part of this project:</p>
           <ul>
+            <li>Let the program mark lines with a large spread as unsteady instead of <code>ok</code>.</li>
             <li>Add a 5 kΩ setup (two 10 kΩ in parallel), where the two models differ by about 12 %.</li>
-            <li>Add 40 kΩ (two 20 kΩ in series), to see whether model 2 still holds at smaller currents.</li>
+            <li>Add 40 kΩ (four 10 kΩ in series), to see whether model 2 still holds at smaller currents.</li>
             <li>Check the 3.3 V pin and the resistors with a multimeter, once one is available.</li>
             <li>Send the readings straight from the Arduino to a computer program instead of copying them by hand.</li>
             <li>Repeat the measurements with LEDs of other colours.</li>

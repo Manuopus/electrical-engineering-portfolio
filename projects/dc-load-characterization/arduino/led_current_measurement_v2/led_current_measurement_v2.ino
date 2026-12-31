@@ -1,5 +1,6 @@
 // Project 03 – LED current measurement, version 2
-// STATUS: compiles for the Nano, NOT YET TESTED on the real circuit.
+// STATUS: tested on the real circuit in setups A and C on 31 December 2026.
+// Known gap: a line with a large spread (loose contact) can still say "ok".
 // The original program stays unchanged in ../led_current_measurement/
 //
 // Wiring (same as the original):
